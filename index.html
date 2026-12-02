@@ -1,0 +1,3591 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>UZB GTA 3.0 — TOSHKENT SHIDDATI</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      document.write('<script src="https://unpkg.com/three@0.128.0/build/three.min.js"><\/script>');
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-void: #050811;
+      --panel-top: rgba(16, 25, 48, 0.92);
+      --panel-bot: rgba(7, 12, 24, 0.97);
+      --panel-border: rgba(255, 255, 255, 0.22);
+      --gold: #fbbf24;
+      --emerald: #22c55e;
+      --crimson: #ef4444;
+      --sky: #38bdf8;
+      --text-main: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 22%, #1d356b 0%, #0a1020 55%, var(--bg-void) 100%);
+      color: var(--text-main);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    #game-canvas, #fallback-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 10;
+      pointer-events: none;
+      padding-top: max(8px, env(safe-area-inset-top));
+      padding-right: max(12px, env(safe-area-inset-right));
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+      padding-left: max(12px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: box-shadow 0.25s ease;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .hud-glass {
+      background: linear-gradient(155deg, var(--panel-top), var(--panel-bot));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid var(--panel-border);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+    }
+
+    .action-circle {
+      background: radial-gradient(circle at 30% 24%, rgba(56, 82, 132, 0.96), rgba(13, 20, 38, 0.99));
+      border: 2px solid rgba(255, 255, 255, 0.34);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+      border-radius: 9999px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    .action-circle:hover {
+      border-color: rgba(251, 191, 36, 0.85);
+    }
+
+    .action-circle:active, .action-circle.pressed {
+      transform: scale(0.92);
+      border-color: var(--gold);
+      background: radial-gradient(circle at 30% 25%, rgba(245, 158, 11, 0.72), rgba(146, 64, 14, 0.94));
+    }
+
+    .gta-pill-btn {
+      background: linear-gradient(180deg, rgba(34, 50, 84, 0.96), rgba(12, 19, 36, 0.99));
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      color: #ffffff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    .gta-pill-btn:hover {
+      border-color: rgba(251, 191, 36, 0.75);
+    }
+
+    .gta-pill-btn:active, .gta-pill-btn.pressed {
+      transform: scale(0.94);
+      border-color: var(--gold);
+    }
+
+    #joystick-zone {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.18) 0%, rgba(12, 18, 34, 0.88) 72%, rgba(5, 8, 17, 0.96) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.40);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.70), inset 0 0 18px rgba(255, 255, 255, 0.12);
+      touch-action: none;
+    }
+
+    #joystick-stick {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 42px;
+      height: 42px;
+      margin-top: -21px;
+      margin-left: -21px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #ffffff, #e2e8f0 62%, #64748b 100%);
+      border: 2px solid #ffffff;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.72);
+      pointer-events: none;
+      transform: translate(0px, 0px);
+    }
+
+    .mission-diamond {
+      width: 24px;
+      height: 24px;
+      background: linear-gradient(135deg, #fde047, #f59e0b);
+      transform: rotate(45deg);
+      border-radius: 5px;
+      box-shadow: 0 0 18px rgba(251, 191, 36, 0.75);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .mission-diamond span {
+      transform: rotate(-45deg);
+      color: #0f172a;
+      font-weight: 900;
+      font-size: 13px;
+    }
+
+    .scroll-box {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    .scroll-box::-webkit-scrollbar {
+      width: 6px;
+    }
+    .scroll-box::-webkit-scrollbar-thumb {
+      background: rgba(251, 191, 36, 0.5);
+      border-radius: 9999px;
+    }
+
+    #minimap-shell { width: 100px; height: 100px; cursor: pointer; }
+    #avatar-frame { width: 46px; height: 46px; }
+    .act-btn-sz { width: 52px; height: 52px; }
+
+    @media (min-width: 768px) {
+      #minimap-shell { width: 140px; height: 140px; }
+      #avatar-frame { width: 58px; height: 58px; }
+      #joystick-zone { width: 124px; height: 124px; }
+      .act-btn-sz { width: 58px; height: 58px; }
+    }
+
+    @media (max-width: 480px) {
+      .gta-pill-btn { padding-left: 6px; padding-right: 6px; }
+      #hud-money { font-size: 13px; }
+    }
+
+    @media (max-height: 480px) {
+      #minimap-shell { width: 82px; height: 82px; }
+      #avatar-frame { width: 38px; height: 38px; }
+      #joystick-zone { width: 96px; height: 96px; }
+      #joystick-stick { width: 36px; height: 36px; margin-top: -18px; margin-left: -18px; }
+      .act-btn-sz { width: 44px; height: 44px; }
+    }
+
+    @keyframes phoneTilt {
+      0%, 100% { transform: rotate(0deg); }
+      45%, 70% { transform: rotate(-90deg); }
+    }
+    .phone-tilt-anim {
+      display: inline-block;
+      animation: phoneTilt 2.2s ease-in-out infinite;
+    }
+
+    #rotatePrompt { display: none; }
+    @media (orientation: portrait) and (max-width: 900px) {
+      #rotatePrompt.active { display: flex; }
+    }
+
+    @keyframes softWantedGlow {
+      0%, 100% { box-shadow: inset 0 0 0 0 rgba(239, 68, 68, 0); }
+      50% { box-shadow: inset 0 0 38px 10px rgba(239, 68, 68, 0.34); }
+    }
+    .wanted-flash {
+      animation: softWantedGlow 1.4s ease-in-out infinite;
+    }
+
+    /* Dynamic 3D Crosshair (Pritsel) */
+    #crosshair-hud {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 48px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 20;
+      transition: transform 0.08s ease;
+    }
+    #crosshair-hud .ch-line {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 0 5px rgba(0, 0, 0, 0.95);
+      border-radius: 9999px;
+      transition: transform 0.08s ease, background-color 0.1s ease, box-shadow 0.1s ease;
+    }
+    #crosshair-hud .ch-ring {
+      position: absolute;
+      inset: 7px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(251, 191, 36, 0.45);
+      transition: transform 0.08s ease, border-color 0.1s ease;
+    }
+    #crosshair-hud.enemy-lock .ch-line,
+    #crosshair-hud.enemy-lock .ch-dot {
+      background: #ef4444;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.95);
+    }
+    #crosshair-hud.enemy-lock .ch-ring {
+      border-color: rgba(239, 68, 68, 0.9);
+      transform: scale(1.14);
+    }
+    #crosshair-hud.aiming {
+      transform: translate(-50%, -50%) scale(0.72);
+    }
+    #crosshair-hud.aiming .ch-ring {
+      border-color: rgba(56, 189, 248, 0.9);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+  <canvas id="fallback-canvas" class="hidden"></canvas>
+
+  <!-- Dynamic Center 3D Crosshair (Pritsel) -->
+  <div id="crosshair-hud">
+    <div class="ch-ring"></div>
+    <div id="ch-top" class="ch-line" style="width:2px;height:10px;left:23px;top:3px;"></div>
+    <div id="ch-bot" class="ch-line" style="width:2px;height:10px;left:23px;bottom:3px;"></div>
+    <div id="ch-lft" class="ch-line" style="height:2px;width:10px;top:23px;left:3px;"></div>
+    <div id="ch-rgt" class="ch-line" style="height:2px;width:10px;top:23px;right:3px;"></div>
+    <div class="ch-dot" style="position:absolute;width:4px;height:4px;border-radius:9999px;background:#fbbf24;left:22px;top:22px;box-shadow:0 0 5px #000;"></div>
+    <div id="ch-hitmarker" class="hidden" style="position:absolute;inset:8px;color:#ef4444;font-weight:900;font-size:20px;line-height:32px;text-align:center;text-shadow:0 0 6px #000;">✕</div>
+  </div>
+
+  <!-- Portrait Orientation Warning -->
+  <div id="rotatePrompt" class="active fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex-col items-center justify-center p-6 text-center interactive">
+    <div class="hud-glass p-6 max-w-sm w-full border-amber-400/60 flex flex-col items-center gap-4">
+      <div class="text-5xl phone-tilt-anim">📱</div>
+      <h2 class="text-xl font-black text-amber-300">Telefonni yonlama (gorizontal) holatga burang</h2>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        UZB GTA 3.0 yonlama rejimda chapda joystick, o'ngda kamera, pritsel, qurol otish va haydash tugmalari bilan eng qulay ishlaydi.
+      </p>
+      <div class="flex flex-col w-full gap-2">
+        <button id="btn-force-landscape" type="button" class="gta-pill-btn w-full py-3 text-xs text-emerald-300 border-emerald-400">
+          ⛶ Yonlama & To'liq Ekranga O'tish
+        </button>
+        <button id="btn-dismiss-portrait" type="button" class="gta-pill-btn w-full py-2.5 text-xs text-slate-300">
+          Davom etish (Yonlama)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GTA 5 Style Main Menu Overlay -->
+  <div id="main-menu-overlay" class="fixed inset-0 z-40 bg-gradient-to-tr from-slate-950/95 via-blue-950/60 to-amber-950/35 flex flex-col justify-between p-4 sm:p-8 interactive">
+    <div class="flex items-center justify-between">
+      <div class="px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/60 text-[11px] font-black text-amber-300 uppercase tracking-wider">
+        TOSHKENT SHAHRI • 3D OPEN WORLD • WEBGL
+      </div>
+      <div id="menu-fps-badge" class="px-3 py-1 rounded-full bg-slate-900/90 border border-emerald-400/50 text-[11px] font-extrabold text-emerald-300">
+        FPS: 60
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-end my-auto">
+      <div class="lg:col-span-7 flex flex-col gap-3">
+        <div class="text-xs sm:text-sm font-black tracking-[0.22em] text-amber-400 uppercase">
+          PROFESSIONAL AAA O'ZBEKCHA O'YIN
+        </div>
+        <h1 class="text-4xl sm:text-6xl font-black text-white tracking-tight drop-shadow-2xl">
+          UZB GTA 3.0
+        </h1>
+        <div class="text-xl sm:text-2xl font-extrabold bg-gradient-to-r from-amber-300 via-emerald-300 to-sky-300 bg-clip-text text-transparent">
+          TOSHKENT SHIDDATI
+        </div>
+        <p class="text-xs sm:text-sm text-slate-200 max-w-xl leading-relaxed bg-slate-950/60 p-3.5 rounded-2xl border border-white/15">
+          Keng Toshkent shahri, 4 xonali shaxsiy uy (Koridor, Zal, Mening Xonam, Oshxona, Tualet va Hammom) + avtomatik garaj, o'zbek va zamonaviy mashinalar, qurolli missiyalar va Milliy Bank o'g'irligi, 5 yulduzli politsiya + vertolyot, Milliy Taomlar Kafesi, Fast Food, Supermarket va Kiyim do'koni.
+        </p>
+      </div>
+
+      <div class="lg:col-span-5 hud-glass p-4 sm:p-5 border-amber-400/60 flex flex-col gap-2">
+        <button id="menu-btn-start" type="button" onclick="window.__uzbStartGame && window.__uzbStartGame(false)" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 text-slate-950 font-black text-xs sm:text-sm shadow-xl border border-white active:scale-95 transition cursor-pointer">
+          ▶ O'YINNI BOSHLASH
+        </button>
+        <button id="menu-btn-continue" type="button" onclick="window.__uzbStartGame && window.__uzbStartGame(true)" class="gta-pill-btn w-full py-2.5 px-4 text-xs sm:text-sm text-emerald-300 border-emerald-400/50 cursor-pointer">
+          💾 DAVOM ETTIRISH (SAQLANGAN PROGRESS)
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="menu-btn-settings" type="button" class="gta-pill-btn py-2.5 px-3 text-xs text-sky-300">
+            ⚙️ SOZLAMALAR
+          </button>
+          <button id="menu-btn-controls" type="button" class="gta-pill-btn py-2.5 px-3 text-xs text-amber-300">
+            🎮 BOSHQARUV
+          </button>
+          <button id="menu-btn-graphics" type="button" class="gta-pill-btn py-2.5 px-3 text-xs text-purple-300">
+            🖥️ GRAFIKA
+          </button>
+          <button id="menu-btn-credits" type="button" class="gta-pill-btn py-2.5 px-3 text-xs text-rose-300">
+            🎬 MUALLIFLAR
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between text-[11px] text-slate-300">
+      <span>LocalStorage faol • Progress avtomatik saqlanadi</span>
+      <span>Telefon (Yonlama) & Noutbuk / Kompyuter</span>
+    </div>
+  </div>
+
+  <!-- MAIN HUD LAYER -->
+  <div id="hud-root">
+    <!-- TOP BAR -->
+    <div class="flex items-start justify-between gap-2 w-full">
+      <div class="interactive flex items-start gap-2 sm:gap-3">
+        <div class="flex flex-col gap-1">
+          <div id="minimap-shell" title="Katta Xarita (M)" class="relative rounded-2xl overflow-hidden border-2 border-white/80 shadow-2xl bg-slate-950">
+            <canvas id="minimap-canvas" width="220" height="220" class="w-full h-full block"></canvas>
+            <span class="absolute top-1 left-1.5 px-1 rounded bg-slate-950/90 text-[8px] font-black text-amber-300 border border-white/25">KARTA [M]</span>
+            <span id="hud-district-tag" class="absolute bottom-1 left-1 right-1 text-center text-[8px] sm:text-[9px] font-extrabold px-1 py-0.5 rounded bg-slate-950/85 text-amber-300 truncate">
+              TOSHKENT MARKAZI
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-1 w-full">
+            <div class="h-1.5 rounded-full bg-slate-900/90 overflow-hidden border border-white/15">
+              <div id="mini-hp-bar" class="h-full bg-emerald-400" style="width: 100%"></div>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-900/90 overflow-hidden border border-white/15">
+              <div id="mini-armor-bar" class="h-full bg-sky-400" style="width: 50%"></div>
+            </div>
+            <div class="h-1.5 rounded-full bg-slate-900/90 overflow-hidden border border-white/15">
+              <div id="mini-stamina-bar" class="h-full bg-amber-400" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1.5 max-w-[235px] sm:max-w-sm">
+          <div id="mission-hud-card" class="hud-glass px-3 py-2 border-amber-400/50 flex items-center gap-2.5">
+            <div class="mission-diamond"><span>★</span></div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase text-amber-300 tracking-wide">Asosiy vazifa:</span>
+                <span id="hud-mission-timer" class="text-[10px] font-black text-rose-300">03:00</span>
+              </div>
+              <div id="hud-mission-title" class="text-xs sm:text-sm font-bold text-white truncate">
+                1-missiya: Birinchi sarguzasht
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5 text-[11px] font-extrabold text-amber-300">
+                <span>★</span>
+                <span id="hud-mission-dist">75 m</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1 flex-wrap">
+            <button id="btn-hud-time" type="button" class="gta-pill-btn px-2 py-1 text-[10px] flex items-center gap-1">
+              <span id="hud-time-icon">🌅</span>
+              <span id="hud-time-label">Tong</span>
+            </button>
+            <button id="btn-hud-weather" type="button" class="gta-pill-btn px-2 py-1 text-[10px] flex items-center gap-1">
+              <span id="hud-weather-icon">☀️</span>
+              <span id="hud-weather-label">Quyoshli</span>
+            </button>
+            <button id="btn-open-map" type="button" class="gta-pill-btn px-2 py-1 text-[10px] text-amber-300 border-amber-400/50 flex items-center gap-1">
+              <span>🗺️</span>
+              <span>Karta [M]</span>
+            </button>
+            <button id="btn-hud-menu" type="button" class="gta-pill-btn px-2 py-1 text-[10px] text-sky-300 border-sky-400/50 flex items-center gap-1">
+              <span>☰</span>
+              <span>Menyu</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP-CENTER TOAST -->
+      <div id="toast-box" class="hidden px-4 py-1.5 rounded-full bg-slate-950/95 border border-amber-400/80 text-amber-200 text-xs font-extrabold shadow-2xl text-center">
+        Xabar
+      </div>
+
+      <!-- TOP-RIGHT: Cash, Bank Balance, 5 Stars, 100 HP, Weapon & Portrait -->
+      <div class="interactive flex items-start gap-1.5 sm:gap-2">
+        <div class="hud-glass px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-right">
+          <div id="hud-money" class="text-sm sm:text-lg font-black text-emerald-400 leading-none drop-shadow">
+            $250,750
+          </div>
+          <div id="hud-bank" class="text-[9px] sm:text-[10px] font-bold text-sky-300 mt-0.5">
+            🏦 Bank: $500,000
+          </div>
+          <div id="hud-stars" class="flex items-center justify-end gap-0.5 text-xs sm:text-sm my-0.5">
+            <span class="star-icon text-slate-600">★</span>
+            <span class="star-icon text-slate-600">★</span>
+            <span class="star-icon text-slate-600">★</span>
+            <span class="star-icon text-slate-600">★</span>
+            <span class="star-icon text-slate-600">★</span>
+          </div>
+          <div class="relative w-24 sm:w-32 h-3.5 rounded-md bg-slate-900 overflow-hidden border border-white/25 ml-auto">
+            <div id="hud-hp-fill" class="h-full bg-gradient-to-r from-red-700 via-red-600 to-rose-500 transition-all duration-150" style="width: 100%"></div>
+            <span id="hud-hp-text" class="absolute inset-0 flex items-center justify-center text-[9px] font-black text-white drop-shadow">
+              100 HP
+            </span>
+          </div>
+          <button id="btn-cycle-weapon" type="button" class="mt-1.5 w-full px-2 py-0.5 rounded-lg bg-slate-900/95 border border-amber-400/50 text-[10px] font-extrabold text-amber-300 flex items-center justify-between gap-1.5">
+            <span id="hud-weapon-name">🔫 Makarov PM</span>
+            <span id="hud-weapon-ammo" class="text-slate-300">17 / 51</span>
+          </button>
+        </div>
+
+        <div id="avatar-frame" class="relative rounded-2xl overflow-hidden border-2 border-white/75 bg-slate-900 shadow-xl shrink-0">
+          <canvas id="avatar-canvas" width="96" height="96" class="w-full h-full block"></canvas>
+          <span id="hud-outfit-tag" class="absolute bottom-0 inset-x-0 bg-black/75 text-[8px] font-black text-center text-amber-300 py-0.5 truncate">
+            UZB KURTKA
+          </span>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <button id="btn-fullscreen-toggle" type="button" class="gta-pill-btn w-8 h-8 sm:w-9 sm:h-9 text-xs font-black text-emerald-300 flex items-center justify-center" title="To'liq ekran">
+            ⛶
+          </button>
+          <button id="btn-cam-mode" type="button" class="gta-pill-btn w-8 h-8 sm:w-9 sm:h-9 text-[10px] font-black text-amber-300 flex items-center justify-center" title="Kamera (V)">
+            CAM
+          </button>
+          <button id="btn-audio-toggle" type="button" class="gta-pill-btn w-8 h-8 sm:w-9 sm:h-9 text-xs flex items-center justify-center" title="Ovoz">
+            🔊
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTEXTUAL PROMPT -->
+    <div id="context-prompt" class="hidden self-center my-auto interactive">
+      <button id="btn-context-prompt" type="button" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-2xl border-2 border-white flex items-center gap-2 animate-bounce">
+        <span id="ctx-icon">🚪</span>
+        <span id="ctx-label">E — Interaksiya</span>
+      </button>
+    </div>
+
+    <!-- BOTTOM BAR -->
+    <div class="flex items-end justify-between gap-2 w-full">
+      <div class="interactive flex items-end gap-2">
+        <div id="joystick-zone" aria-label="Joystick">
+          <div id="joystick-stick"></div>
+        </div>
+
+        <div id="drive-steer-group" class="hidden flex items-center gap-2">
+          <button id="btn-steer-l" type="button" class="action-circle act-btn-sz text-xl font-black" title="Chapga">◄</button>
+          <button id="btn-steer-r" type="button" class="action-circle act-btn-sz text-xl font-black" title="O'ngga">►</button>
+        </div>
+
+        <div class="hud-glass px-1.5 py-1.5 flex items-center gap-1 sm:gap-1.5 flex-wrap max-w-[260px] sm:max-w-none">
+          <button id="dock-phone" type="button" class="gta-pill-btn px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col items-center">
+            <span class="text-sm sm:text-base">📱</span>
+            <span class="text-[9px] font-bold text-white">Telefon</span>
+          </button>
+          <button id="dock-shop" type="button" class="gta-pill-btn px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col items-center">
+            <span class="text-sm sm:text-base">🛒</span>
+            <span class="text-[9px] font-bold text-emerald-300">Do'kon</span>
+          </button>
+          <button id="dock-cafe" type="button" class="gta-pill-btn px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col items-center">
+            <span class="text-sm sm:text-base">🍲</span>
+            <span class="text-[9px] font-bold text-amber-300">Milliy Kafe</span>
+          </button>
+          <button id="dock-fastfood" type="button" class="gta-pill-btn px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col items-center">
+            <span class="text-sm sm:text-base">🍔</span>
+            <span class="text-[9px] font-bold text-orange-300">Fast Food</span>
+          </button>
+          <button id="dock-wardrobe" type="button" class="gta-pill-btn px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col items-center">
+            <span class="text-sm sm:text-base">🧥</span>
+            <span class="text-[9px] font-bold text-sky-300">Kiyim</span>
+          </button>
+          <button id="dock-gunshop" type="button" class="gta-pill-btn px-2 py-1.5 sm:px-2.5 sm:py-2 flex flex-col items-center">
+            <span class="text-sm sm:text-base">🔫</span>
+            <span class="text-[9px] font-bold text-rose-300">Orujiye</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Vehicle Speedometer -->
+      <div id="car-telemetry" class="hidden interactive hud-glass px-3 py-1.5 border-amber-400/60 flex items-center gap-2.5">
+        <div>
+          <div id="hud-car-name" class="text-[9px] font-extrabold text-amber-300 uppercase">CHEVROLET GENTRA</div>
+          <div class="flex items-baseline gap-1">
+            <span id="hud-kmh" class="text-lg sm:text-2xl font-black text-white leading-none">0</span>
+            <span class="text-[9px] font-bold text-slate-300">KM/H</span>
+          </div>
+        </div>
+        <div class="h-6 w-px bg-white/15"></div>
+        <div class="text-[10px] font-extrabold">
+          <div class="text-emerald-400">🛠️ <span id="hud-car-hp">100</span> HP</div>
+          <div class="text-sky-300">⛽ <span id="hud-car-fuel">100</span>%</div>
+        </div>
+      </div>
+
+      <!-- Foot & Car Right Controls -->
+      <div class="interactive flex flex-col items-end gap-1.5">
+        <div id="foot-controls" class="flex flex-col items-end gap-1.5">
+          <div class="flex items-center gap-1.5">
+            <button id="btn-interact" type="button" class="action-circle act-btn-sz border-amber-400/70" title="Interaksiya (E)">
+              <span class="text-base sm:text-lg">💬</span>
+              <span class="text-[7px] sm:text-[8px] font-extrabold text-amber-300">E-HARAKAT</span>
+            </button>
+            <button id="btn-aim" type="button" class="action-circle act-btn-sz border-sky-400/85" title="Pritsel / Nishon (O'ng tugma)">
+              <span class="text-base sm:text-lg">🔭</span>
+              <span class="text-[8px] font-extrabold text-sky-200">PRITSEL</span>
+            </button>
+            <button id="btn-shoot" type="button" class="action-circle act-btn-sz border-rose-500/90" title="Otish / Urish">
+              <span class="text-lg sm:text-xl">🔫</span>
+              <span id="btn-shoot-label" class="text-[8px] font-extrabold text-rose-200">OTISH</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-car-enter" type="button" class="action-circle act-btn-sz border-sky-400/75" title="Mashinaga kirish (E/F)">
+              <span class="text-base sm:text-lg">🚘</span>
+              <span class="text-[8px] font-extrabold text-sky-200">Mashina</span>
+            </button>
+            <button id="btn-sprint" type="button" class="action-circle act-btn-sz" title="Yugurish (Shift)">
+              <span class="text-base sm:text-lg">🏃</span>
+              <span class="text-[8px] font-extrabold">Yugurish</span>
+            </button>
+            <button id="btn-jump" type="button" class="action-circle act-btn-sz" title="Sakrash (Space)">
+              <span class="text-base sm:text-lg">🦘</span>
+              <span class="text-[8px] font-extrabold">Sakrash</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="drive-controls" class="hidden flex items-end gap-1.5 sm:gap-2">
+          <div class="flex flex-col gap-1">
+            <button id="btn-driveby" type="button" class="gta-pill-btn px-2.5 py-1.5 text-[10px] border-rose-400 text-rose-300 flex items-center gap-1">
+              <span>🔫</span><span>OTISH</span>
+            </button>
+            <button id="btn-horn" type="button" class="gta-pill-btn px-2.5 py-1.5 text-[10px] flex items-center gap-1">
+              <span>📯</span><span>SIGNAL</span>
+            </button>
+            <button id="btn-car-exit" type="button" class="gta-pill-btn px-2.5 py-2 text-[10px] border-amber-400 text-amber-300 flex items-center gap-1">
+              <span>🚪</span><span>TUSHISH [F]</span>
+            </button>
+          </div>
+          <button id="btn-brake" type="button" class="gta-pill-btn w-14 h-16 sm:w-16 sm:h-20 flex flex-col items-center justify-center border-rose-500/80">
+            <span class="text-xs sm:text-sm font-black text-rose-300">TORMOZ</span>
+            <span class="text-[8px] text-slate-300">ORQAGA</span>
+          </button>
+          <button id="btn-gas" type="button" class="gta-pill-btn w-16 h-20 sm:w-18 sm:h-24 flex flex-col items-center justify-center border-emerald-400/85">
+            <span class="text-sm sm:text-base font-black text-emerald-300">GAZ</span>
+            <span class="text-[8px] text-slate-300">OLDGA</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PANEL -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-5 interactive">
+    <div class="hud-glass w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden border-amber-400/60">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-white/15 bg-slate-950/80">
+        <div class="flex items-center gap-2.5">
+          <span id="modal-icon" class="text-2xl">🛒</span>
+          <div>
+            <h2 id="modal-title" class="text-base sm:text-xl font-black text-amber-300">SARLAVHA</h2>
+            <p id="modal-subtitle" class="text-[11px] text-slate-300">UZB GTA 3.0 — Toshkent Shiddati</p>
+          </div>
+        </div>
+        <button id="btn-close-modal" type="button" class="gta-pill-btn w-9 h-9 flex items-center justify-center text-base font-black">✕</button>
+      </div>
+      <div id="modal-body" class="p-4 scroll-box flex-1 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <script>
+    // Immediate global start fallback so clicking "O'YINNI BOSHLASH" works even before or during scene setup
+    window.__uzbStartGame = function (loadSaved) {
+      try {
+        var menu = document.getElementById('main-menu-overlay');
+        if (menu) {
+          menu.classList.add('hidden');
+          menu.style.display = 'none';
+        }
+        var rot = document.getElementById('rotatePrompt');
+        if (rot && window.innerWidth >= window.innerHeight) {
+          rot.classList.remove('active');
+        }
+        if (typeof window.__uzbOnGameStarted === 'function') {
+          window.__uzbOnGameStarted(!!loadSaved);
+        }
+      } catch (err) {
+        console.error('StartGame fallback error:', err);
+      }
+    };
+
+    (function () {
+      'use strict';
+
+      // =====================================================================
+      // 1. WEB AUDIO SYNTHESIZER (Zero External Audio URLs)
+      // =====================================================================
+      const uzbAudio = {
+        ctx: null,
+        engineOsc: null,
+        engineGain: null,
+        muted: false,
+        ensureCtx() {
+          if (this.muted) return null;
+          try {
+            if (!this.ctx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(function () {});
+            }
+            if (this.ctx && !this.engineOsc) {
+              this.engineOsc = this.ctx.createOscillator();
+              this.engineGain = this.ctx.createGain();
+              this.engineOsc.type = 'sawtooth';
+              this.engineOsc.frequency.value = 50;
+              this.engineGain.gain.value = 0.0001;
+              const lp = this.ctx.createBiquadFilter();
+              lp.type = 'lowpass';
+              lp.frequency.value = 210;
+              this.engineOsc.connect(lp);
+              lp.connect(this.engineGain);
+              this.engineGain.connect(this.ctx.destination);
+              this.engineOsc.start();
+            }
+            return this.ctx;
+          } catch (_e) {
+            return null;
+          }
+        },
+        setEngine(speedNorm, active) {
+          if (!this.engineOsc || !this.engineGain || !this.ctx) return;
+          try {
+            const t = this.ctx.currentTime;
+            if (!active || this.muted) {
+              this.engineGain.gain.setTargetAtTime(0.0001, t, 0.08);
+            } else {
+              this.engineOsc.frequency.setTargetAtTime(48 + speedNorm * 115, t, 0.08);
+              this.engineGain.gain.setTargetAtTime(0.024 + speedNorm * 0.032, t, 0.08);
+            }
+          } catch (_e) {}
+        },
+        tone(freq, type, dur, vol, slide) {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          try {
+            const t = ctx.currentTime;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + dur);
+            g.gain.setValueAtTime(vol, t);
+            g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(t);
+            osc.stop(t + dur);
+          } catch (_e) {}
+        },
+        gunshot(weaponId) {
+          if (weaponId === 'shotgun') {
+            this.tone(140, 'sawtooth', 0.24, 0.22, 34);
+            this.tone(95, 'square', 0.20, 0.18, 28);
+          } else if (weaponId === 'ak47' || weaponId === 'uzi') {
+            this.tone(240, 'sawtooth', 0.11, 0.16, 52);
+          } else if (weaponId === 'sniper') {
+            this.tone(320, 'sawtooth', 0.28, 0.24, 38);
+          } else {
+            this.tone(290, 'triangle', 0.13, 0.16, 65);
+          }
+        },
+        horn() {
+          this.tone(415, 'sawtooth', 0.24, 0.1);
+          setTimeout(() => this.tone(523, 'sawtooth', 0.26, 0.08), 35);
+        },
+        step() { this.tone(120, 'triangle', 0.05, 0.022, 62); },
+        door() { this.tone(220, 'square', 0.09, 0.06, 98); },
+        punch() { this.tone(160, 'triangle', 0.12, 0.15, 48); },
+        cash() {
+          this.tone(988, 'sine', 0.09, 0.11);
+          setTimeout(() => this.tone(1318, 'sine', 0.15, 0.11), 75);
+        }
+      };
+
+      // =====================================================================
+      // 2. CATALOGS, VEHICLES, MISSIONS, LANDMARKS & LOCALSTORAGE SAVE
+      // =====================================================================
+      const SAVE_KEY = 'uzb_gta_3_0_toshkent_shiddati_save_v1';
+
+      const TIME_PHASES = [
+        { id: 'tong', label: 'Tong', icon: '🌅', top: 0x1e3a8a, hor: 0xfdba74, fog: 0x9e7d78, hemi: 0.85, dir: 1.35, night: false },
+        { id: 'ertalab', label: 'Ertalab', icon: '🌤️', top: 0x2563eb, hor: 0xbae6fd, fog: 0x93c5fd, hemi: 0.96, dir: 1.75, night: false },
+        { id: 'kunduzi', label: 'Kunduzi', icon: '☀️', top: 0x1d4ed8, hor: 0x7dd3fc, fog: 0x7dd3fc, hemi: 1.08, dir: 2.05, night: false },
+        { id: 'quyosh_botishi', label: 'Quyosh botishi', icon: '🌇', top: 0x1e1b4b, hor: 0xf97316, fog: 0xc26d53, hemi: 0.85, dir: 1.60, night: false },
+        { id: 'tun', label: 'Tun', icon: '🌙', top: 0x060b19, hor: 0x1e293b, fog: 0x0b1224, hemi: 0.52, dir: 0.62, night: true }
+      ];
+
+      const WEATHER_MODES = [
+        { id: 'quyoshli', label: 'Quyoshli', icon: '☀️', fog: 0.0011, rain: false },
+        { id: 'bulutli', label: 'Bulutli', icon: '☁️', fog: 0.0019, rain: false },
+        { id: 'yomgirli', label: "Yomg'irli", icon: '🌧️', fog: 0.0028, rain: true },
+        { id: 'tumanli', label: 'Tumanli', icon: '🌫️', fog: 0.0045, rain: false }
+      ];
+
+      const UZBEK_CAR_MODELS = [
+        { name: 'CHEVROLET GENTRA', price: 145000, maxSpeed: 26, color: 0xf8fafc },
+        { name: 'CHEVROLET COBALT', price: 135000, maxSpeed: 24, color: 0x38bdf8 },
+        { name: 'CHEVROLET NEXIA 3', price: 115000, maxSpeed: 23, color: 0xe2e8f0 },
+        { name: 'CHEVROLET DAMAS', price: 95000, maxSpeed: 19, color: 0xf1f5f9 },
+        { name: 'CHEVROLET SPARK', price: 98000, maxSpeed: 21, color: 0x22c55e },
+        { name: 'CHEVROLET MALIBU', price: 245000, maxSpeed: 30, color: 0x111827 },
+        { name: 'CHEVROLET TRACKER', price: 220000, maxSpeed: 28, color: 0xf97316 },
+        { name: 'CHEVROLET EQUINOX', price: 295000, maxSpeed: 30, color: 0x1e3a8a },
+        { name: 'BYD SONG PLUS', price: 280000, maxSpeed: 29, color: 0x06b6d4 },
+        { name: 'BYD CHAZOR', price: 230000, maxSpeed: 28, color: 0x64748b },
+        { name: 'KIA K5', price: 260000, maxSpeed: 29, color: 0xdc2626 },
+        { name: 'MERCEDES-BENZ', price: 420000, maxSpeed: 33, color: 0x0f172a },
+        { name: 'BMW', price: 410000, maxSpeed: 33, color: 0x2563eb }
+      ];
+
+      const WEAPON_CATALOG = [
+        { id: 'fist', name: 'Musht', icon: '✊', price: 0, ammoPrice: 0, dmg: 35, range: 2.9, cooldown: 0.28, auto: false, pellets: 1, spread: 0, mag: Infinity, reserve: Infinity },
+        { id: 'makarov', name: 'Makarov PM', icon: '🔫', price: 35000, ammoPrice: 8000, dmg: 45, range: 48, cooldown: 0.24, auto: false, pellets: 1, spread: 0.018, mag: 17, reserve: 51 },
+        { id: 'uzi', name: 'UZI Avtomat', icon: '🔫', price: 75000, ammoPrice: 14000, dmg: 28, range: 40, cooldown: 0.10, auto: true, pellets: 1, spread: 0.065, mag: 32, reserve: 96 },
+        { id: 'ak47', name: 'AK-47 Kalashnikov', icon: '🪖', price: 135000, ammoPrice: 20000, dmg: 54, range: 66, cooldown: 0.13, auto: true, pellets: 1, spread: 0.032, mag: 30, reserve: 120 },
+        { id: 'shotgun', name: 'Pompali Miltiq', icon: '💥', price: 110000, ammoPrice: 16000, dmg: 32, range: 28, cooldown: 0.62, auto: false, pellets: 5, spread: 0.13, mag: 8, reserve: 32 },
+        { id: 'sniper', name: 'Snayper Vintovka', icon: '🎯', price: 185000, ammoPrice: 25000, dmg: 125, range: 115, cooldown: 0.80, auto: false, pellets: 1, spread: 0.003, mag: 5, reserve: 20 }
+      ];
+
+      const GROCERY_SHELF = [
+        { id: 'suv', cat: 'Suv', name: "Toshkent Mineral Suvi (1.5L)", price: 6000, hp: 12, emoji: '💧' },
+        { id: 'non', cat: 'Non', name: "Issiq Obi Non (2 dona)", price: 9000, hp: 15, emoji: '🍞' },
+        { id: 'sut', cat: 'Sut', name: "Tabiiy Fermer Suti (1L)", price: 11000, hp: 16, emoji: '🥛' },
+        { id: 'shirinlik', cat: 'Shirinliklar', name: "Sharqona Shirinliklar", price: 16000, hp: 14, emoji: '🍬' },
+        { id: 'ichimlik', cat: 'Ichimliklar', name: "Tabiiy Mevali Sharbat", price: 12000, hp: 14, emoji: '🧃' },
+        { id: 'bron', cat: 'Himoya', name: "Bronezhilet (+50 Zirh)", price: 45000, hp: 0, armor: 50, emoji: '🦺' }
+      ];
+
+      const MILLIY_CAFE_MENU = [
+        { id: 'osh', name: "Toshkent Toy Oshi", price: 32000, hp: 40, emoji: '🍲' },
+        { id: 'somsa', name: "Tandir Somsa (2 dona)", price: 18000, hp: 22, emoji: '🥟' },
+        { id: 'shashlik', name: "Qo'y Go'shti Shashlik", price: 28000, hp: 35, emoji: '🍢' },
+        { id: 'manti', name: "Qozon Manti", price: 25000, hp: 30, emoji: '🥟' },
+        { id: 'lagmon', name: "Qovurma Lag'mon", price: 26000, hp: 30, emoji: '🍜' },
+        { id: 'shorva', name: "Mastava / Sho'rva", price: 21000, hp: 26, emoji: '🥣' },
+        { id: 'norin', name: "Toshkent Norin", price: 30000, hp: 36, emoji: '🍝' }
+      ];
+
+      const FASTFOOD_MENU = [
+        { id: 'lavash', name: "Tandir Lavash (Katta)", price: 26000, hp: 35, emoji: '🌯' },
+        { id: 'burger', name: "Double Cheese Burger", price: 29000, hp: 40, emoji: '🍔' },
+        { id: 'hotdog', name: "Qirollik Hot-Dog", price: 17000, hp: 22, emoji: '🌭' },
+        { id: 'fri', name: "Kartoshka Fri", price: 13000, hp: 15, emoji: '🍟' },
+        { id: 'cola', name: "Sovuq Cola (0.5L)", price: 9000, hp: 10, emoji: '🥤' }
+      ];
+
+      const OUTFIT_CATALOG = [
+        { id: 'uzb_jacket', name: "UZB Kurtka (Qora/Oq)", tag: "UZB KURTKA", price: 0, shirtColor: 0x111827, pantsColor: 0x1e293b, capColor: 0x1e293b },
+        { id: 'futbolka_set', name: "Zamonaviy Futbolka & Shim", tag: "FUTBOLKA", price: 30000, shirtColor: 0x0ea5e9, pantsColor: 0x1e293b, capColor: 0x0284c7 },
+        { id: 'krossovka_sport', name: "Sport Krossovka & Kurtka", tag: "SPORT", price: 50000, shirtColor: 0x16a34a, pantsColor: 0x0f172a, capColor: 0xfbbf24 },
+        { id: 'kepka_taktik', name: "Kepka & Qora Kurtka", tag: "KEPKA", price: 75000, shirtColor: 0x1f2937, pantsColor: 0x090d16, capColor: 0xef4444 }
+      ];
+
+      const ARMED_MISSIONS = [
+        {
+          id: 'birinchi_sarguzasht',
+          title: "1-missiya: Birinchi sarguzasht",
+          dialogue: "«Toshkent ko'chalarida qurolli to'da paydo bo'ldi. Ularni zararsizlantirib, shaharni tozalang!»",
+          desc: "Qurolli jinoiy guruhni mag'lub eting.",
+          x: -36, z: 24, reward: 220000, starsOnStart: 1, enemyCount: 3, timeLimit: 180
+        },
+        {
+          id: 'shahar_topshirigi',
+          title: "2-missiya: Shahar topshirig'i",
+          dialogue: "«Yunusobod yo'nalishida noqonuniy qurol savdosi avj oldi. Tezkor otishmada ustun keling!»",
+          desc: "Baza hududidagi qurolli shaxslarni yo'q qiling.",
+          x: 46, z: -26, reward: 340000, starsOnStart: 2, enemyCount: 4, timeLimit: 180
+        },
+        {
+          id: 'maxsus_operatsiya',
+          title: "3-missiya: Maxsus operatsiya",
+          dialogue: "«Maxsus operatsiya boshlandi! 3 yulduzli qidiruv ostida barcha nishonlarni aniqlang!»",
+          desc: "Kuchaytirilgan qarshilikni yengib o'ting.",
+          x: -48, z: -38, reward: 480000, starsOnStart: 3, enemyCount: 5, timeLimit: 165
+        },
+        {
+          id: 'bank_ssenariysi',
+          title: "4-missiya: Bank bilan bog'liq ssenariy",
+          dialogue: "«O'zbekiston Milliy Bankiga kiring, mijozlar va xodimlar orasida vaziyatni nazoratga oling, seyfni buzib pulni oling va qoching!»",
+          desc: "Milliy Bank seyfini buzib, pullarni oling va ta'qibdan qoching.",
+          x: 0, z: -56, reward: 1500000, starsOnStart: 3, enemyCount: 5, timeLimit: 180, isBank: true
+        },
+        {
+          id: 'katta_final_missiyasi',
+          title: "5-missiya: Katta final missiyasi",
+          dialogue: "«Toshkentdagi so'nggi yirik to'qnashuv! 4-5 yulduzli kuchlarga qarshi yakuniy g'alabani qo'lga kiriting!»",
+          desc: "Yakuniy otishmada g'alaba qozonib, katta mukofotni oling.",
+          x: 46, z: 42, reward: 950000, starsOnStart: 4, enemyCount: 6, timeLimit: 150
+        }
+      ];
+
+      const LANDMARKS = [
+        { id: 'home', name: "Shaxsiy Uy (4 xona)", x: 18, z: 16, icon: '🏠', color: '#fbbf24' },
+        { id: 'garage', name: "Avtomatik Garaj", x: 33, z: 26, icon: '🚘', color: '#38bdf8' },
+        { id: 'bank', name: "O'zbekiston Milliy Banki", x: 0, z: -56, icon: '🏦', color: '#f59e0b' },
+        { id: 'gunshop', name: "Orujiye Do'koni", x: -34, z: 12, icon: '🔫', color: '#ef4444' },
+        { id: 'milliy_cafe', name: "Milliy Taomlar Kafesi", x: -32, z: -22, icon: '🍲', color: '#eab308' },
+        { id: 'fast_food', name: "Fast Food", x: 34, z: 22, icon: '🍔', color: '#fb923c' },
+        { id: 'supermarket', name: "Supermarket", x: 36, z: -12, icon: '🛒', color: '#22c55e' },
+        { id: 'avtosalon', name: "Toshkent Avtosalon", x: -38, z: -48, icon: '🏎️', color: '#a855f7' },
+        { id: 'wardrobe', name: "Kiyim Do'koni", x: 46, z: -34, icon: '🧥', color: '#ec4899' },
+        { id: 'gas', name: "Benzin Shoxobchasi", x: -24, z: 38, icon: '⛽', color: '#38bdf8' },
+        { id: 'police_dept', name: "Politsiya Bo'limi", x: 24, z: -42, icon: '🚓', color: '#60a5fa' },
+        { id: 'escape_zone', name: "Yashirinish Zonasi (Qidiruvdan qochish)", x: -58, z: 48, icon: '🛡️', color: '#10b981' }
+      ];
+
+      const state = {
+        money: 250750,
+        bankBalance: 500000,
+        hp: 100,
+        armor: 50,
+        stamina: 100,
+        wanted: 0,
+        timeIdx: 0,
+        weatherIdx: 0,
+        camMode: 0,
+        graphicsQuality: 'High',
+        gameStarted: false,
+        paused: true,
+        inCar: false,
+        activeCar: null,
+        carSpeed: 0,
+        knockdownTimer: 0,
+        knockdownVel: { x: 0, y: 0, z: 0 },
+        ownedCars: ['CHEVROLET GENTRA'],
+        garageCars: ['CHEVROLET GENTRA'],
+        ownedWeapons: ['fist', 'makarov'],
+        currentWeaponId: 'makarov',
+        ammo: {
+          fist: { mag: Infinity, reserve: Infinity },
+          makarov: { mag: 17, reserve: 51 },
+          uzi: { mag: 32, reserve: 96 },
+          ak47: { mag: 30, reserve: 120 },
+          shotgun: { mag: 8, reserve: 32 },
+          sniper: { mag: 5, reserve: 20 }
+        },
+        shootCooldown: 0,
+        isAiming: false,
+        registerRobbed: false,
+        bankVaultRobbed: false,
+        activeMissionIdx: 0,
+        unlockedMissionMax: 4,
+        completedMissions: {},
+        missionTimer: 180,
+        missionActive: false,
+        missionEnemiesLeft: 0,
+        waypoint: null,
+        mapZoom: 1,
+        outfitId: 'uzb_jacket',
+        houseLevel: 1,
+        garageLevel: 1,
+        district: '2-XONA: MENING XONAM (YOTOQXONA)',
+        wakeUpTimer: 1.6
+      };
+
+      function saveGameProgress() {
+        try {
+          const payload = {
+            money: state.money,
+            bankBalance: state.bankBalance,
+            hp: state.hp,
+            armor: state.armor,
+            ownedCars: state.ownedCars,
+            garageCars: state.garageCars,
+            ownedWeapons: state.ownedWeapons,
+            currentWeaponId: state.currentWeaponId,
+            ammo: state.ammo,
+            activeMissionIdx: state.activeMissionIdx,
+            unlockedMissionMax: state.unlockedMissionMax,
+            completedMissions: state.completedMissions,
+            outfitId: state.outfitId,
+            houseLevel: state.houseLevel,
+            garageLevel: state.garageLevel,
+            graphicsQuality: state.graphicsQuality
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        } catch (_e) {}
+      }
+
+      function loadGameProgress(silent) {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) {
+            if (!silent) showToast("Saqlangan progress topilmadi, yangi o'yin boshlandi.");
+            return false;
+          }
+          const d = JSON.parse(raw);
+          if (typeof d.money === 'number') state.money = d.money;
+          if (typeof d.bankBalance === 'number') state.bankBalance = d.bankBalance;
+          if (typeof d.hp === 'number') state.hp = Math.max(25, d.hp);
+          if (typeof d.armor === 'number') state.armor = d.armor;
+          if (Array.isArray(d.ownedCars)) state.ownedCars = d.ownedCars;
+          if (Array.isArray(d.garageCars)) state.garageCars = d.garageCars;
+          if (Array.isArray(d.ownedWeapons)) state.ownedWeapons = d.ownedWeapons;
+          if (typeof d.currentWeaponId === 'string') state.currentWeaponId = d.currentWeaponId;
+          if (d.ammo && typeof d.ammo === 'object') Object.assign(state.ammo, d.ammo);
+          if (typeof d.activeMissionIdx === 'number') state.activeMissionIdx = d.activeMissionIdx;
+          if (typeof d.unlockedMissionMax === 'number') state.unlockedMissionMax = d.unlockedMissionMax;
+          if (d.completedMissions && typeof d.completedMissions === 'object') state.completedMissions = d.completedMissions;
+          if (typeof d.outfitId === 'string') state.outfitId = d.outfitId;
+          if (typeof d.houseLevel === 'number') state.houseLevel = d.houseLevel;
+          if (typeof d.garageLevel === 'number') state.garageLevel = d.garageLevel;
+          if (typeof d.graphicsQuality === 'string') state.graphicsQuality = d.graphicsQuality;
+          renderPortraitAndOutfit();
+          updateHud();
+          if (!silent) showToast("Saqlangan progress yuklandi!");
+          return true;
+        } catch (_e) {
+          return false;
+        }
+      }
+
+      // =====================================================================
+      // 3. HUD HELPERS & DYNAMIC 3D CROSSHAIR (PRITSEL)
+      // =====================================================================
+      function formatMoney(n) {
+        return '$' + Math.max(0, Math.round(n)).toLocaleString('en-US');
+      }
+
+      function formatSom(n) {
+        return Math.max(0, Math.round(n)).toLocaleString('en-US').replace(/,/g, ' ') + " so'm";
+      }
+
+      function formatTimer(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = String(s % 60).padStart(2, '0');
+        return mm + ':' + ss;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const box = document.getElementById('toast-box');
+        if (!box) return;
+        box.textContent = msg;
+        box.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => box.classList.add('hidden'), 2800);
+      }
+
+      const crosshairHud = document.getElementById('crosshair-hud');
+      const chHitmarker = document.getElementById('ch-hitmarker');
+      let hitmarkerTimeout = null;
+
+      function setAimState(aiming) {
+        state.isAiming = !!aiming;
+        const aimBtn = document.getElementById('btn-aim');
+        if (aimBtn) aimBtn.classList.toggle('pressed', state.isAiming);
+        if (crosshairHud) crosshairHud.classList.toggle('aiming', state.isAiming);
+      }
+
+      function setEnemyLock(locked) {
+        if (!crosshairHud) return;
+        crosshairHud.classList.toggle('enemy-lock', !!locked);
+      }
+
+      function triggerCrosshairShot(didHit) {
+        const top = document.getElementById('ch-top');
+        const bot = document.getElementById('ch-bot');
+        const lft = document.getElementById('ch-lft');
+        const rgt = document.getElementById('ch-rgt');
+        if (top) top.style.transform = 'translateY(-6px)';
+        if (bot) bot.style.transform = 'translateY(6px)';
+        if (lft) lft.style.transform = 'translateX(-6px)';
+        if (rgt) rgt.style.transform = 'translateX(6px)';
+        setTimeout(() => {
+          if (top) top.style.transform = 'translateY(0px)';
+          if (bot) bot.style.transform = 'translateY(0px)';
+          if (lft) lft.style.transform = 'translateX(0px)';
+          if (rgt) rgt.style.transform = 'translateX(0px)';
+        }, 90);
+
+        if (didHit && chHitmarker) {
+          chHitmarker.classList.remove('hidden');
+          clearTimeout(hitmarkerTimeout);
+          hitmarkerTimeout = setTimeout(() => chHitmarker.classList.add('hidden'), 170);
+        }
+      }
+
+      let playerTorsoMesh = null;
+      let playerCapMesh = null;
+
+      function renderPortraitAndOutfit() {
+        const outfit = OUTFIT_CATALOG.find(o => o.id === state.outfitId) || OUTFIT_CATALOG[0];
+        const tag = document.getElementById('hud-outfit-tag');
+        if (tag) tag.textContent = outfit.tag;
+
+        if (playerTorsoMesh && playerTorsoMesh.material) {
+          playerTorsoMesh.material.color.setHex(outfit.shirtColor);
+        }
+        if (playerCapMesh && playerCapMesh.material) {
+          playerCapMesh.material.color.setHex(outfit.capColor);
+        }
+
+        const c = document.getElementById('avatar-canvas');
+        if (!c) return;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 96, 96);
+        const grad = ctx.createLinearGradient(0, 0, 0, 96);
+        grad.addColorStop(0, '#1e3a8a');
+        grad.addColorStop(1, '#090d16');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 96, 96);
+
+        ctx.fillStyle = '#' + outfit.shirtColor.toString(16).padStart(6, '0');
+        ctx.beginPath();
+        ctx.roundRect(14, 56, 68, 42, 16);
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillRect(42, 56, 12, 40);
+
+        ctx.fillStyle = '#f1c27d';
+        ctx.fillRect(40, 44, 16, 14);
+        ctx.beginPath();
+        ctx.arc(48, 32, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#' + outfit.capColor.toString(16).padStart(6, '0');
+        ctx.beginPath();
+        ctx.arc(48, 25, 16.5, Math.PI, 0);
+        ctx.fill();
+        ctx.fillRect(32, 22, 36, 4);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(41, 31, 4, 3);
+        ctx.fillRect(51, 31, 4, 3);
+      }
+
+      const playerPosCache = { x: 12.6, z: 9.2 };
+
+      function updateMissionBanner() {
+        const m = ARMED_MISSIONS[state.activeMissionIdx] || ARMED_MISSIONS[0];
+        const titleEl = document.getElementById('hud-mission-title');
+        const distEl = document.getElementById('hud-mission-dist');
+        const timerEl = document.getElementById('hud-mission-timer');
+        if (titleEl) {
+          titleEl.textContent = state.missionActive
+            ? m.title + ' (Dushman: ' + state.missionEnemiesLeft + ')'
+            : m.title;
+        }
+        if (timerEl) timerEl.textContent = formatTimer(state.missionTimer);
+
+        const tx = state.waypoint ? state.waypoint.x : m.x;
+        const tz = state.waypoint ? state.waypoint.z : m.z;
+        const dist = Math.round(Math.hypot(tx - playerPosCache.x, tz - playerPosCache.z));
+        if (distEl) {
+          distEl.textContent = state.waypoint
+            ? dist + ' m (' + state.waypoint.label + ')'
+            : dist + ' m';
+        }
+      }
+
+      function updateHud() {
+        const moneyEl = document.getElementById('hud-money');
+        const bankEl = document.getElementById('hud-bank');
+        if (moneyEl) moneyEl.textContent = formatMoney(state.money);
+        if (bankEl) bankEl.textContent = '🏦 Bank: ' + formatMoney(state.bankBalance);
+
+        const hpPct = Math.max(0, Math.min(100, Math.round(state.hp)));
+        const hpFill = document.getElementById('hud-hp-fill');
+        const hpText = document.getElementById('hud-hp-text');
+        const miniHp = document.getElementById('mini-hp-bar');
+        const miniArm = document.getElementById('mini-armor-bar');
+        const miniStam = document.getElementById('mini-stamina-bar');
+        if (hpFill) hpFill.style.width = hpPct + '%';
+        if (hpText) hpText.textContent = hpPct + ' HP';
+        if (miniHp) miniHp.style.width = hpPct + '%';
+        if (miniArm) miniArm.style.width = Math.max(0, Math.min(100, state.armor)) + '%';
+        if (miniStam) miniStam.style.width = Math.max(0, Math.min(100, state.stamina)) + '%';
+
+        document.querySelectorAll('#hud-stars .star-icon').forEach((el, idx) => {
+          if (idx < state.wanted) {
+            el.className = 'star-icon text-amber-400 drop-shadow';
+          } else {
+            el.className = 'star-icon text-slate-600';
+          }
+        });
+
+        const hudRoot = document.getElementById('hud-root');
+        if (hudRoot) hudRoot.classList.toggle('wanted-flash', state.wanted >= 3);
+
+        const wSpec = WEAPON_CATALOG.find(w => w.id === state.currentWeaponId) || WEAPON_CATALOG[0];
+        const wName = document.getElementById('hud-weapon-name');
+        const wAmmo = document.getElementById('hud-weapon-ammo');
+        const shootLbl = document.getElementById('btn-shoot-label');
+        if (wName) wName.textContent = wSpec.icon + ' ' + wSpec.name;
+        if (wAmmo) {
+          const a = state.ammo[wSpec.id];
+          wAmmo.textContent = wSpec.id === 'fist' ? '∞' : (a ? a.mag + ' / ' + a.reserve : '0 / 0');
+        }
+        if (shootLbl) shootLbl.textContent = wSpec.id === 'fist' ? 'URISH' : 'OTISH';
+
+        const tp = TIME_PHASES[state.timeIdx] || TIME_PHASES[0];
+        const wm = WEATHER_MODES[state.weatherIdx] || WEATHER_MODES[0];
+        const tIcon = document.getElementById('hud-time-icon');
+        const tLbl = document.getElementById('hud-time-label');
+        const wIcon = document.getElementById('hud-weather-icon');
+        const wLbl = document.getElementById('hud-weather-label');
+        if (tIcon) tIcon.textContent = tp.icon;
+        if (tLbl) tLbl.textContent = tp.label;
+        if (wIcon) wIcon.textContent = wm.icon;
+        if (wLbl) wLbl.textContent = wm.label;
+
+        const footCtrl = document.getElementById('foot-controls');
+        const driveCtrl = document.getElementById('drive-controls');
+        const steerGrp = document.getElementById('drive-steer-group');
+        const carTel = document.getElementById('car-telemetry');
+        if (footCtrl) footCtrl.classList.toggle('hidden', state.inCar);
+        if (driveCtrl) driveCtrl.classList.toggle('hidden', !state.inCar);
+        if (steerGrp) steerGrp.classList.toggle('hidden', !state.inCar);
+        if (carTel) carTel.classList.toggle('hidden', !state.inCar);
+
+        if (state.inCar && state.activeCar) {
+          const cName = document.getElementById('hud-car-name');
+          const kmhEl = document.getElementById('hud-kmh');
+          const cHp = document.getElementById('hud-car-hp');
+          const cFuel = document.getElementById('hud-car-fuel');
+          if (cName) cName.textContent = state.activeCar.model;
+          if (kmhEl) kmhEl.textContent = Math.round(Math.abs(state.carSpeed) * 3.8);
+          if (cHp) cHp.textContent = Math.max(0, Math.round(state.activeCar.hp));
+          if (cFuel) cFuel.textContent = Math.max(0, Math.round(state.activeCar.fuel));
+        }
+
+        const dTag = document.getElementById('hud-district-tag');
+        if (dTag) dTag.textContent = state.district;
+        updateMissionBanner();
+      }
+
+      // =====================================================================
+      // 4. THREE.JS 3D TASHKENT WORLD, HOUSE + GARAGE, VEHICLES, NPCs & POLICE
+      // =====================================================================
+      const gameCanvas = document.getElementById('game-canvas');
+      if (!window.THREE) {
+        document.getElementById('fallback-canvas').classList.remove('hidden');
+        showToast("WebGL / Three.js yuklanmadi.");
+        return;
+      }
+
+      const renderer = new THREE.WebGLRenderer({ canvas: gameCanvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+      function applyGraphicsQuality() {
+        if (state.graphicsQuality === 'Low') {
+          renderer.setPixelRatio(1);
+          renderer.shadowMap.enabled = false;
+        } else if (state.graphicsQuality === 'Medium') {
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+          renderer.shadowMap.enabled = true;
+        } else {
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+        }
+      }
+
+      const scene = new THREE.Scene();
+      const fog = new THREE.FogExp2(0x9e7d78, 0.0011);
+      scene.fog = fog;
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.2, 420);
+      camera.position.set(14, 4.2, 16);
+
+      const hemiLight = new THREE.HemisphereLight(0xfff7ed, 0x334155, 0.92);
+      scene.add(hemiLight);
+
+      const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.65);
+      dirLight.position.set(65, 95, 55);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.width = 2048;
+      dirLight.shadow.mapSize.height = 2048;
+      dirLight.shadow.camera.near = 10;
+      dirLight.shadow.camera.far = 250;
+      const dBound = 95;
+      dirLight.shadow.camera.left = -dBound;
+      dirLight.shadow.camera.right = dBound;
+      dirLight.shadow.camera.top = dBound;
+      dirLight.shadow.camera.bottom = -dBound;
+      scene.add(dirLight);
+
+      // Rain Particles
+      const rainCount = 900;
+      const rainGeo = new THREE.BufferGeometry();
+      const rainPositions = new Float32Array(rainCount * 3);
+      for (let i = 0; i < rainCount; i++) {
+        rainPositions[i * 3] = (Math.random() - 0.5) * 180;
+        rainPositions[i * 3 + 1] = Math.random() * 42;
+        rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 180;
+      }
+      rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPositions, 3));
+      const rainMat = new THREE.PointsMaterial({ color: 0xbae6fd, size: 0.22, transparent: true, opacity: 0.72 });
+      const rainPoints = new THREE.Points(rainGeo, rainMat);
+      rainPoints.visible = false;
+      scene.add(rainPoints);
+
+      const solidBoxes = [];
+      function addSolidBox(cx, cz, w, d) {
+        solidBoxes.push({
+          minX: cx - w / 2,
+          maxX: cx + w / 2,
+          minZ: cz - d / 2,
+          maxZ: cz + d / 2
+        });
+      }
+
+      function makeSignTexture(text, bg, fg) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bg || '#0f172a';
+        ctx.fillRect(0, 0, 512, 128);
+        ctx.strokeStyle = fg || '#fbbf24';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(6, 6, 500, 116);
+        ctx.fillStyle = fg || '#fbbf24';
+        ctx.font = 'bold 34px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 256, 66);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // Ground & Wide Roads
+      const groundMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(360, 360),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+      );
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      const roadMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+      const stripeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+      function buildRoadStrip(x, z, w, d, horizontal) {
+        const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.04, d), roadMat);
+        r.position.set(x, 0.02, z);
+        r.receiveShadow = true;
+        scene.add(r);
+
+        if (horizontal) {
+          for (let sx = x - w / 2 + 4; sx < x + w / 2 - 4; sx += 9) {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(4, 0.05, 0.28), stripeMat);
+            st.position.set(sx, 0.03, z);
+            scene.add(st);
+          }
+        } else {
+          for (let sz = z - d / 2 + 4; sz < z + d / 2 - 4; sz += 9) {
+            const st = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 4), stripeMat);
+            st.position.set(x, 0.03, sz);
+            scene.add(st);
+          }
+        }
+      }
+
+      buildRoadStrip(0, 0, 180, 14, true);
+      buildRoadStrip(0, 0, 14, 180, false);
+      buildRoadStrip(0, -34, 180, 11, true);
+      buildRoadStrip(0, 34, 180, 11, true);
+      buildRoadStrip(-22, 0, 10, 180, false);
+      buildRoadStrip(30, 0, 10, 180, false);
+
+      // -------------------------------------------------------------------
+      // 4A. ORDERED HOUSE (1. Kirish eshigi -> 2. Koridor -> 3. Zal ->
+      //     4. Mening Xonam / Yotoqxona -> 5. Oshxona -> 6. Tualet & Hammom)
+      //     + HINGED 3D DOORS, WALL COLLISIONS & FRONT AUTOMATIC GARAGE
+      // -------------------------------------------------------------------
+      const houseGroup = new THREE.Group();
+      scene.add(houseGroup);
+
+      // Perimeter solid collision boxes for vehicles so cars NEVER pass through house/yard
+      const vehicleOnlyBoxes = [
+        { minX: 7.5, maxX: 28.5, minZ: 4.5, maxZ: 27.5 }
+      ];
+
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.78 });
+      const accentWallMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 });
+      const doorMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.55, metalness: 0.15 });
+
+      const houseFloor = new THREE.Mesh(new THREE.BoxGeometry(18, 0.2, 20), floorMat);
+      houseFloor.position.set(18, 0.1, 16);
+      houseFloor.receiveShadow = true;
+      houseGroup.add(houseFloor);
+
+      function addWall(x, y, z, w, h, d, mat, solid) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat || wallMat);
+        m.position.set(x, y, z);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        houseGroup.add(m);
+        if (solid !== false) {
+          addSolidBox(x, z, w, d);
+        }
+        return m;
+      }
+
+      // Outer walls with entrance doorway gap at x=18, z=26
+      addWall(18, 1.7, 6, 18.4, 3.4, 0.4, accentWallMat, true);
+      addWall(9, 1.7, 16, 0.4, 3.4, 20.4, accentWallMat, true);
+      addWall(27, 1.7, 16, 0.4, 3.4, 20.4, accentWallMat, true);
+      addWall(12.6, 1.7, 26, 7.2, 3.4, 0.4, accentWallMat, true);
+      addWall(23.4, 1.7, 26, 7.2, 3.4, 0.4, accentWallMat, true);
+      addWall(18, 3.1, 26, 3.8, 0.6, 0.4, accentWallMat, false);
+
+      // Koridor walls (x=15.4 and x=20.6) with doorway gaps for Zal, Yotoqxona, Oshxona, Tualet
+      addWall(15.4, 1.6, 8.2, 0.32, 3.2, 4.0, wallMat, true);
+      addWall(15.4, 1.6, 15.6, 0.32, 3.2, 6.8, wallMat, true);
+      addWall(15.4, 1.6, 23.6, 0.32, 3.2, 4.4, wallMat, true);
+
+      addWall(20.6, 1.6, 8.4, 0.32, 3.2, 4.4, wallMat, true);
+      addWall(20.6, 1.6, 16.4, 0.32, 3.2, 7.2, wallMat, true);
+      addWall(20.6, 1.6, 23.8, 0.32, 3.2, 4.0, wallMat, true);
+
+      // Room divider walls
+      addWall(12.2, 1.6, 17.8, 6.0, 3.2, 0.32, wallMat, true);
+      addWall(23.8, 1.6, 16.4, 6.0, 3.2, 0.32, wallMat, true);
+
+      // Interactive Hinged 3D Doors between Corridor & every room
+      const houseDoors = [];
+      function createHouseDoor(x, z, rotClosed, rotOpen, label) {
+        const pivot = new THREE.Group();
+        pivot.position.set(x, 0.2, z);
+        pivot.rotation.y = rotClosed;
+        const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.75, 2.5, 0.14), doorMat);
+        leaf.position.set(0.875, 1.25, 0);
+        leaf.castShadow = true;
+        const handle = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.8 }));
+        handle.position.set(1.52, 1.15, 0.10);
+        pivot.add(leaf, handle);
+        houseGroup.add(pivot);
+        const dObj = { pivot: pivot, x: x, z: z, rotClosed: rotClosed, rotOpen: rotOpen, open: false, label: label };
+        houseDoors.push(dObj);
+        return dObj;
+      }
+
+      createHouseDoor(17.1, 26.0, 0, -Math.PI / 2, 'Tashqi Kirish Eshigi');
+      createHouseDoor(15.4, 20.5, Math.PI / 2, 0, 'Zal Eshigi');
+      createHouseDoor(15.4, 11.2, Math.PI / 2, 0, 'Yotoqxona Eshigi');
+      createHouseDoor(20.6, 11.6, Math.PI / 2, Math.PI, 'Oshxona Eshigi');
+      createHouseDoor(20.6, 20.9, Math.PI / 2, Math.PI, 'Tualet va Hammom Eshigi');
+
+      // 1-xona: ZAL (left front: x=9.2..15.2, z=18..25.8) — divan, televizor, stol, gilam, chiroq
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.04, 3.6), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
+      rug.position.set(12.2, 0.22, 22);
+      const sofa = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.75, 2.5), new THREE.MeshStandardMaterial({ color: 0x7c2d12 }));
+      sofa.position.set(10.4, 0.58, 22);
+      const zalTable = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 1.6), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      zalTable.position.set(12.2, 0.45, 22);
+      const tv = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.1, 2.0), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x2563eb, emissiveIntensity: 0.45 }));
+      tv.position.set(14.9, 1.5, 22);
+      const zalLamp = new THREE.PointLight(0xfde68a, 1.0, 9);
+      zalLamp.position.set(12.2, 2.8, 22);
+      houseGroup.add(rug, sofa, zalTable, tv, zalLamp);
+
+      // 2-xona: MENING XONAM / YOTOQXONA (left back: x=9.2..15.2, z=6.2..17.6) — karavot, shkaf, kompyuter, stol, deraza
+      const bed = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.55, 2.4), new THREE.MeshStandardMaterial({ color: 0x2563eb }));
+      bed.position.set(11.0, 0.48, 9.2);
+      const pillow = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.16, 1.4), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      pillow.position.set(10.4, 0.82, 9.2);
+      const wardrobe = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2.2, 2.0), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+      wardrobe.position.set(10.0, 1.3, 14.8);
+      const desk = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.78, 1.5), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      desk.position.set(14.5, 0.59, 10.0);
+      const pcMonitor = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.55, 0.8), new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x38bdf8, emissiveIntensity: 0.4 }));
+      pcMonitor.position.set(14.5, 1.25, 10.0);
+      const windowPane = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 1.5), new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: 0x38bdf8, emissiveIntensity: 0.25 }));
+      windowPane.position.set(9.15, 1.8, 11.5);
+      houseGroup.add(bed, pillow, wardrobe, desk, pcMonitor, windowPane);
+
+      // 3-xona: OSHXONA (right back: x=20.8..26.8, z=6.2..16.2) — muzlatkich, gaz plita, oshxona stoli, idishlar
+      const fridge = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.0, 1.0), new THREE.MeshStandardMaterial({ color: 0xf1f5f9 }));
+      fridge.position.set(25.8, 1.2, 7.5);
+      const stove = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.9, 1.6), new THREE.MeshStandardMaterial({ color: 0xcbd5e1 }));
+      stove.position.set(25.8, 0.65, 10.5);
+      const kitchenTable = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.78, 1.3), new THREE.MeshStandardMaterial({ color: 0x92400e }));
+      kitchenTable.position.set(23.2, 0.58, 12.5);
+      const dishes = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      dishes.position.set(23.2, 1.02, 12.5);
+      houseGroup.add(fridge, stove, kitchenTable, dishes);
+
+      // 4-xona: TUALET VA HAMMOM (right front: x=20.8..26.8, z=16.6..25.8) — unitaz, rakovina, dush, oyna
+      const toilet = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.75, 0.75), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      toilet.position.set(22.2, 0.55, 18.2);
+      const sink = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.85, 0.6), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+      sink.position.set(22.2, 0.6, 21.2);
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.9, 0.7), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.8, roughness: 0.1 }));
+      mirror.position.set(21.2, 1.55, 21.2);
+      const shower = new THREE.Mesh(new THREE.BoxGeometry(1.5, 2.2, 1.5), new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.45 }));
+      shower.position.set(25.4, 1.3, 24.0);
+      houseGroup.add(toilet, sink, mirror, shower);
+
+      // Automatic Garage directly in front/side of the house (x=29..37, z=21..31)
+      const garageGroup = new THREE.Group();
+      garageGroup.position.set(33, 0, 26);
+      scene.add(garageGroup);
+      addSolidBox(29.2, 26, 0.4, 10.0);
+      addSolidBox(36.8, 26, 0.4, 10.0);
+      addSolidBox(33, 21.2, 8.0, 0.4);
+
+      const gFloor = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.16, 9.8), new THREE.MeshStandardMaterial({ color: 0x1e293b }));
+      gFloor.position.y = 0.08;
+      const gLeft = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.2, 10), wallMat);
+      gLeft.position.set(-3.8, 1.6, 0);
+      const gRight = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.2, 10), wallMat);
+      gRight.position.set(3.8, 1.6, 0);
+      const gBack = new THREE.Mesh(new THREE.BoxGeometry(8, 3.2, 0.35), wallMat);
+      gBack.position.set(0, 1.6, -4.8);
+      const gRoof = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.35, 10.2), accentWallMat);
+      gRoof.position.set(0, 3.35, 0);
+      const garageDoorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(7.2, 2.8, 0.25),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.6, roughness: 0.35 })
+      );
+      garageDoorMesh.position.set(0, 1.4, 4.85);
+      garageGroup.add(gFloor, gLeft, gRight, gBack, gRoof, garageDoorMesh);
+
+      // -------------------------------------------------------------------
+      // 4B. CITY LANDMARKS (Milliy Bank, Orujiye, Milliy Cafe, Fast Food,
+      //     Supermarket, Benzin Shoxobchasi, Politsiya Bo'limi + Park/Stadion/Metro)
+      // -------------------------------------------------------------------
+      function createBuilding(x, z, w, d, h, color, title, bgHex, fgHex) {
+        const grp = new THREE.Group();
+        grp.position.set(x, 0, z);
+        scene.add(grp);
+        addSolidBox(x, z, w, d);
+
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(w, h, d),
+          new THREE.MeshStandardMaterial({ color: color, roughness: 0.65, metalness: 0.15 })
+        );
+        body.position.y = h / 2;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        grp.add(body);
+
+        const signTex = makeSignTexture(title, bgHex || '#0f172a', fgHex || '#fbbf24');
+        const sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(Math.min(w * 0.9, 9.8), 2.1),
+          new THREE.MeshBasicMaterial({ map: signTex })
+        );
+        sign.position.set(0, h * 0.68, d / 2 + 0.08);
+        grp.add(sign);
+
+        const pad = new THREE.Mesh(
+          new THREE.RingGeometry(1.1, 1.6, 24),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide })
+        );
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.set(0, 0.05, d / 2 + 2.2);
+        grp.add(pad);
+
+        return grp;
+      }
+
+      createBuilding(0, -56, 18, 14, 11, 0x1e3a5f, "O'ZBEKISTON MILLIY BANKI", '#0f172a', '#fbbf24');
+      createBuilding(-34, 12, 12, 10, 6.5, 0x3f1d24, "ORUJIYE DO'KONI", '#450a0a', '#fca5a5');
+      createBuilding(-32, -22, 12, 10, 6.5, 0x422d12, "MILLIY TAOMLAR KAFESI", '#451a03', '#fde047');
+      createBuilding(34, 22, 12, 10, 6.2, 0x431c10, "FAST FOOD", '#431407', '#fdba74');
+      createBuilding(36, -12, 14, 11, 7, 0x143625, "SUPERMARKET", '#052e16', '#86efac');
+      createBuilding(-38, -48, 15, 11, 6.8, 0x2e1065, "TOSHKENT AVTOSALON", '#1e1b4b', '#d8b4fe');
+      createBuilding(46, -34, 11, 9, 6.2, 0x500724, "KIYIM DO'KONI", '#4c0519', '#fbcfe8');
+      createBuilding(-24, 38, 10, 9, 4.5, 0x0c4a6e, "BENZIN SHOXOBCHASI", '#082f49', '#7dd3fc');
+      createBuilding(24, -42, 12, 10, 6.5, 0x1e3a8a, "POLITSIYA BO'LIMI", '#172554', '#93c5fd');
+
+      // Escape Zone Ring (Clears Wanted Level)
+      const escapeRing = new THREE.Mesh(
+        new THREE.RingGeometry(3.2, 4.4, 32),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+      );
+      escapeRing.rotation.x = -Math.PI / 2;
+      escapeRing.position.set(-58, 0.08, 48);
+      scene.add(escapeRing);
+
+      // Street Lamps for Night Time
+      const streetLamps = [];
+      [[-11, -30], [11, -30], [-11, 30], [11, 30], [-30, -11], [30, -11], [-30, 11], [30, 11]].forEach(function (lp) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 5.2, 8), new THREE.MeshStandardMaterial({ color: 0x334155 }));
+        pole.position.set(lp[0], 2.6, lp[1]);
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        bulb.position.set(lp[0], 5.2, lp[1]);
+        const pLight = new THREE.PointLight(0xfde68a, 0, 18);
+        pLight.position.set(lp[0], 4.9, lp[1]);
+        scene.add(pole, bulb, pLight);
+        streetLamps.push({ light: pLight, bulb: bulb });
+      });
+
+      // Toshkent Park, Stadion & Metro Bekati accents
+      const parkLawn = new THREE.Mesh(new THREE.BoxGeometry(16, 0.08, 16), new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.9 }));
+      parkLawn.position.set(-54, 0.04, 6);
+      scene.add(parkLawn);
+
+      const stadiumField = new THREE.Mesh(new THREE.BoxGeometry(22, 0.1, 16), new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.85 }));
+      stadiumField.position.set(56, 0.05, 6);
+      scene.add(stadiumField);
+
+      const metroSign = createBuilding(14, 38, 8, 6, 4.2, 0x1e293b, "METRO BEKATI", '#0f172a', '#38bdf8');
+      void metroSign;
+
+      const decoBlocks = [
+        [-54, 36, 14, 12, 14, 0x1e293b],
+        [52, -52, 16, 14, 18, 0x1e293b],
+        [-54, -52, 14, 14, 12, 0x273449],
+        [52, 52, 14, 14, 15, 0x273449]
+      ];
+      decoBlocks.forEach(function (b) {
+        addSolidBox(b[0], b[1], b[2], b[3]);
+        const m = new THREE.Mesh(
+          new THREE.BoxGeometry(b[2], b[4], b[3]),
+          new THREE.MeshStandardMaterial({ color: b[5], roughness: 0.75 })
+        );
+        m.position.set(b[0], b[4] / 2, b[1]);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        scene.add(m);
+      });
+
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.8 });
+      const treeCoords = [
+        [-13, 18], [-13, -18], [13, -18], [-24, 24], [24, -28], [-26, -36], [26, 36], [-54, 6]
+      ];
+      treeCoords.forEach(function (tc) {
+        const tg = new THREE.Group();
+        tg.position.set(tc[0], 0, tc[1]);
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 2.2, 8), trunkMat);
+        trunk.position.y = 1.1;
+        trunk.castShadow = true;
+        const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(1.7, 0), leafMat);
+        crown.position.y = 3.1;
+        crown.castShadow = true;
+        tg.add(trunk, crown);
+        scene.add(tg);
+      });
+
+      // -------------------------------------------------------------------
+      // 4C. COMPLETE FULL-BODY 3D CHARACTER BUILDER
+      // -------------------------------------------------------------------
+      function createFullCharacterMesh(shirtColor, pantsColor, hatColor) {
+        const g = new THREE.Group();
+        const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor || 0x1e293b, roughness: 0.8 });
+        const shoeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c27d, roughness: 0.65 });
+        const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor || 0x111827, roughness: 0.7 });
+
+        const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.28), pantsMat);
+        lLeg.position.set(-0.16, 0.38, 0);
+        lLeg.castShadow = true;
+        const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.76, 0.28), pantsMat);
+        rLeg.position.set(0.16, 0.38, 0);
+        rLeg.castShadow = true;
+
+        const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.38), shoeMat);
+        lShoe.position.set(-0.16, 0.07, 0.05);
+        const rShoe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.38), shoeMat);
+        rShoe.position.set(0.16, 0.07, 0.05);
+
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.88, 0.38), shirtMat);
+        torso.position.set(0, 1.20, 0);
+        torso.castShadow = true;
+        g.userData.torso = torso;
+
+        const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.74, 0.22), shirtMat);
+        lArm.position.set(-0.48, 1.24, 0);
+        lArm.castShadow = true;
+        const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.74, 0.22), shirtMat);
+        rArm.position.set(0.48, 1.24, 0.06);
+        rArm.castShadow = true;
+
+        const lHand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), skinMat);
+        lHand.position.set(-0.48, 0.84, 0.02);
+        const rHand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), skinMat);
+        rHand.position.set(0.48, 0.84, 0.10);
+
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.46, 0.44), skinMat);
+        head.position.set(0, 1.90, 0);
+        head.castShadow = true;
+
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+        const lEye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.04), eyeMat);
+        lEye.position.set(-0.10, 1.94, 0.23);
+        const rEye = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.06, 0.04), eyeMat);
+        rEye.position.set(0.10, 1.94, 0.23);
+
+        g.add(lLeg, rLeg, lShoe, rShoe, torso, lArm, rArm, lHand, rHand, head, lEye, rEye);
+
+        if (hatColor) {
+          const cap = new THREE.Mesh(
+            new THREE.BoxGeometry(0.48, 0.15, 0.50),
+            new THREE.MeshStandardMaterial({ color: hatColor, roughness: 0.6 })
+          );
+          cap.position.set(0, 2.16, 0);
+          g.add(cap);
+          g.userData.cap = cap;
+        }
+
+        g.userData.lLeg = lLeg;
+        g.userData.rLeg = rLeg;
+        g.userData.lArm = lArm;
+        g.userData.rArm = rArm;
+        return g;
+      }
+
+      const playerGroup = new THREE.Group();
+      const playerMesh = createFullCharacterMesh(0x111827, 0x1e293b, 0x1e293b);
+      playerTorsoMesh = playerMesh.userData.torso || null;
+      playerCapMesh = playerMesh.userData.cap || null;
+      playerGroup.add(playerMesh);
+      // Player starts waking up from bed inside Mening Xonam / Yotoqxona
+      playerGroup.position.set(12.6, 0.55, 9.2);
+      playerGroup.rotation.y = Math.PI / 2;
+      playerGroup.rotation.z = -Math.PI / 2.3;
+      scene.add(playerGroup);
+      renderPortraitAndOutfit();
+
+      // -------------------------------------------------------------------
+      // 4D. VEHICLES (Uzbek & Modern Models, Visible 3D Drivers, Crash Physics)
+      // -------------------------------------------------------------------
+      const vehicles = [];
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.55, roughness: 0.1 });
+
+      function createVehicle(opts) {
+        const g = new THREE.Group();
+        g.position.set(opts.x, 0, opts.z);
+        g.rotation.y = opts.yaw || 0;
+        scene.add(g);
+
+        const bodyColor = opts.isPolice ? 0xf8fafc : (opts.color || 0xf8fafc);
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(2.1, 0.78, 4.4),
+          new THREE.MeshStandardMaterial({ color: bodyColor, metalness: 0.35, roughness: 0.38 })
+        );
+        body.position.y = 0.66;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        g.add(body);
+
+        const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.68, 2.2), glassMat);
+        cabin.position.set(0, 1.34, -0.15);
+        g.add(cabin);
+
+        const roof = new THREE.Mesh(
+          new THREE.BoxGeometry(1.78, 0.12, 2.1),
+          new THREE.MeshStandardMaterial({ color: opts.isPolice ? 0x1e3a8a : bodyColor })
+        );
+        roof.position.set(0, 1.70, -0.15);
+        g.add(roof);
+
+        let sirenBar = null;
+        if (opts.isPolice) {
+          sirenBar = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 0.16, 0.28),
+            new THREE.MeshBasicMaterial({ color: 0xef4444 })
+          );
+          sirenBar.position.set(0, 1.84, -0.15);
+          g.add(sirenBar);
+        }
+
+        const wheels = [];
+        [[-1.06, 0.38, 1.35], [1.06, 0.38, 1.35], [-1.06, 0.38, -1.35], [1.06, 0.38, -1.35]].forEach(function (wp) {
+          const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.26, 12), wheelMat);
+          w.rotation.z = Math.PI / 2;
+          w.position.set(wp[0], wp[1], wp[2]);
+          g.add(w);
+          wheels.push(w);
+        });
+
+        // Visible 3D Driver sitting inside cabin
+        const driver = createFullCharacterMesh(opts.isPolice ? 0x1d4ed8 : 0x334155, 0x0f172a, opts.isPolice ? 0x1e3a8a : 0x475569);
+        driver.scale.setScalar(0.66);
+        driver.position.set(-0.36, 0.42, 0.1);
+        driver.visible = !!opts.hasDriver;
+        g.add(driver);
+
+        const vObj = {
+          mesh: g,
+          driver: driver,
+          wheels: wheels,
+          sirenBar: sirenBar,
+          model: opts.model || 'CHEVROLET GENTRA',
+          maxSpeed: opts.maxSpeed || 26,
+          speed: 0,
+          hp: 100,
+          fuel: 100,
+          hasDriver: !!opts.hasDriver,
+          isPolice: !!opts.isPolice,
+          axis: opts.axis || 'x',
+          dir: opts.dir || 1
+        };
+        vehicles.push(vObj);
+        return vObj;
+      }
+
+      // Parked car inside home garage + traffic vehicles with drivers
+      createVehicle({ model: 'CHEVROLET GENTRA', x: 33, z: 25.5, yaw: 0, color: 0xf8fafc, hasDriver: false, maxSpeed: 26 });
+      createVehicle({ model: 'CHEVROLET COBALT', x: -16, z: 3, yaw: Math.PI / 2, color: 0x38bdf8, hasDriver: true, maxSpeed: 24, axis: 'x', dir: 1 });
+      createVehicle({ model: 'CHEVROLET MALIBU', x: 18, z: -3, yaw: -Math.PI / 2, color: 0x111827, hasDriver: true, maxSpeed: 30, axis: 'x', dir: -1 });
+      createVehicle({ model: 'BYD SONG PLUS', x: -3, z: -22, yaw: 0, color: 0x06b6d4, hasDriver: true, maxSpeed: 29, axis: 'z', dir: 1 });
+      createVehicle({ model: 'CHEVROLET DAMAS', x: 3, z: 24, yaw: Math.PI, color: 0xf1f5f9, hasDriver: true, maxSpeed: 19, axis: 'z', dir: -1 });
+      createVehicle({ model: 'KIA K5', x: -42, z: -34, yaw: Math.PI / 2, color: 0xdc2626, hasDriver: false, maxSpeed: 29 });
+      createVehicle({ model: 'MERCEDES-BENZ', x: 40, z: 34, yaw: -Math.PI / 2, color: 0x0f172a, hasDriver: false, maxSpeed: 33 });
+
+      // -------------------------------------------------------------------
+      // 4E. NPCs, YPX POLICE PATROLS & 4-5 STAR HELICOPTER
+      // -------------------------------------------------------------------
+      const npcs = [];
+      function spawnNpc(x, z, role) {
+        const shirt = role === 'ypx' ? 0x1d4ed8 : (role === 'enemy' ? 0x991b1b : 0x0284c7);
+        const hat = role === 'ypx' ? 0x1e3a8a : (role === 'enemy' ? 0x111827 : null);
+        const mesh = createFullCharacterMesh(shirt, 0x0f172a, hat);
+        mesh.position.set(x, 0, z);
+        scene.add(mesh);
+        const npcObj = {
+          mesh: mesh,
+          role: role,
+          hp: role === 'enemy' ? 110 : (role === 'ypx' ? 100 : 60),
+          alive: true,
+          fireTimer: 1.0 + Math.random(),
+          knockVel: { x: 0, z: 0 },
+          knockTimer: 0
+        };
+        npcs.push(npcObj);
+        return npcObj;
+      }
+
+      // Civilians & Bank Customers/Tellers
+      [[-10, 12], [6, -12], [-28, -16], [28, 18], [32, -8], [-2, -52], [3, -53], [-14, -26]].forEach(function (pt) {
+        spawnNpc(pt[0], pt[1], 'civilian');
+      });
+
+      function spawnMissionWave(count, isPolice) {
+        const base = isPolice ? playerGroup.position : (ARMED_MISSIONS[state.activeMissionIdx] || { x: -36, z: 24 });
+        state.missionEnemiesLeft = isPolice ? state.missionEnemiesLeft : count;
+        for (let i = 0; i < count; i++) {
+          const ang = (Math.PI * 2 * i) / Math.max(1, count);
+          const dist = isPolice ? 16 + i * 3 : 6 + i * 2.5;
+          spawnNpc(base.x + Math.cos(ang) * dist, base.z + Math.sin(ang) * dist, isPolice ? 'ypx' : 'enemy');
+        }
+      }
+
+      // Police Helicopter (4-5 stars)
+      const heliGroup = new THREE.Group();
+      heliGroup.visible = false;
+      heliGroup.position.set(0, 26, -30);
+      const heliBody = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 1.6, 5.4),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 })
+      );
+      const heliRotor = new THREE.Mesh(
+        new THREE.BoxGeometry(9.5, 0.12, 0.45),
+        new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
+      );
+      heliRotor.position.y = 1.05;
+      heliGroup.add(heliBody, heliRotor);
+      scene.add(heliGroup);
+
+      function setWantedStars(stars) {
+        const prev = state.wanted;
+        state.wanted = Math.max(0, Math.min(5, stars));
+        if (state.wanted >= 2 && prev < 2) {
+          createVehicle({
+            model: 'YPX PATROL COBALT',
+            x: playerGroup.position.x + 22,
+            z: playerGroup.position.z + 18,
+            yaw: 0,
+            color: 0xf8fafc,
+            hasDriver: true,
+            isPolice: true,
+            maxSpeed: 28,
+            axis: 'x',
+            dir: -1
+          });
+          spawnMissionWave(2, true);
+        }
+        if (state.wanted >= 4 && prev < 4) {
+          heliGroup.visible = true;
+          spawnMissionWave(3, true);
+          showToast("4-5 YULDUZ! Politsiya vertolyoti va maxsus kuchlar havoga ko'tarildi!");
+        }
+        if (state.wanted === 0) {
+          heliGroup.visible = false;
+        }
+        updateHud();
+      }
+
+      // -------------------------------------------------------------------
+      // 4F. PROJECTILE TRACERS, CASH DROPS & HIT DETECTION
+      // -------------------------------------------------------------------
+      const cashDrops = [];
+      function spawnCashDrop(x, z, amount) {
+        const mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.22, 0.32),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x15803d, emissiveIntensity: 0.45 })
+        );
+        mesh.position.set(x, 0.26, z);
+        mesh.castShadow = true;
+        scene.add(mesh);
+        cashDrops.push({ mesh: mesh, amount: amount || 35000 });
+      }
+
+      const tracers = [];
+      function spawnTracer(start, end, colorHex) {
+        const points = [start.clone(), end.clone()];
+        const geo = new THREE.BufferGeometry().setFromPoints(points);
+        const mat = new THREE.LineBasicMaterial({ color: colorHex || 0xfde047 });
+        const line = new THREE.Line(geo, mat);
+        scene.add(line);
+        tracers.push({ line: line, life: 0.10 });
+      }
+
+      function performPlayerAttack() {
+        if (state.knockdownTimer > 0 || state.shootCooldown > 0) return;
+        const wSpec = WEAPON_CATALOG.find(function (w) { return w.id === state.currentWeaponId; }) || WEAPON_CATALOG[0];
+
+        if (wSpec.id !== 'fist') {
+          const a = state.ammo[wSpec.id];
+          if (!a || a.mag <= 0) {
+            if (a && a.reserve > 0) {
+              const take = Math.min(wSpec.mag, a.reserve);
+              a.mag = take;
+              a.reserve -= take;
+              updateHud();
+              showToast("O'qdon qayta o'qlandi!");
+            } else {
+              showToast("O'q tugadi! Orujiye do'konidan o'q oling.");
+            }
+            return;
+          }
+          a.mag -= 1;
+          state.shootCooldown = wSpec.cooldown;
+          uzbAudio.gunshot(wSpec.id);
+        } else {
+          state.shootCooldown = wSpec.cooldown;
+          uzbAudio.punch();
+        }
+
+        let anyHit = false;
+        const origin = new THREE.Vector3(playerGroup.position.x, 1.45, playerGroup.position.z);
+
+        const camDir = new THREE.Vector3();
+        camera.getWorldDirection(camDir);
+        camDir.y = 0;
+        if (camDir.lengthSq() < 0.001) {
+          camDir.set(Math.sin(playerGroup.rotation.y), 0, Math.cos(playerGroup.rotation.y));
+        } else {
+          camDir.normalize();
+        }
+
+        const pellets = wSpec.pellets || 1;
+        for (let p = 0; p < pellets; p++) {
+          const spreadAngle = (Math.random() - 0.5) * (wSpec.spread || 0);
+          const dir = camDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), spreadAngle).normalize();
+          const endPoint = origin.clone().addScaledVector(dir, wSpec.range);
+
+          if (wSpec.id !== 'fist') {
+            spawnTracer(origin.clone().addScaledVector(dir, 0.8), endPoint, wSpec.id === 'sniper' ? 0x38bdf8 : 0xfde047);
+          }
+
+          npcs.forEach(function (npc) {
+            if (!npc.alive) return;
+            const toNpc = new THREE.Vector3(npc.mesh.position.x - origin.x, 0, npc.mesh.position.z - origin.z);
+            const proj = toNpc.dot(dir);
+            if (proj > 0.2 && proj <= wSpec.range) {
+              const closest = origin.clone().addScaledVector(dir, proj);
+              const perpDist = Math.hypot(npc.mesh.position.x - closest.x, npc.mesh.position.z - closest.z);
+              const hitRadius = wSpec.id === 'fist' ? 1.55 : 1.05;
+              if (perpDist <= hitRadius) {
+                npc.hp -= wSpec.dmg;
+                anyHit = true;
+
+                npc.knockVel.x += dir.x * (wSpec.id === 'fist' ? 9 : 5.5);
+                npc.knockVel.z += dir.z * (wSpec.id === 'fist' ? 9 : 5.5);
+                npc.knockTimer = 0.25;
+
+                if (npc.hp <= 0) {
+                  npc.alive = false;
+                  npc.mesh.rotation.x = Math.PI / 2;
+                  npc.mesh.position.y = 0.25;
+                  spawnCashDrop(npc.mesh.position.x + 0.5, npc.mesh.position.z + 0.4, npc.role === 'enemy' ? 65000 : 35000);
+                  if (npc.role === 'enemy') {
+                    state.missionEnemiesLeft = Math.max(0, state.missionEnemiesLeft - 1);
+                    showToast("Dushman yo'q qilindi! Yerdagi pulni oling!");
+                  } else if (npc.role === 'ypx') {
+                    setWantedStars(Math.min(5, state.wanted + 1));
+                    showToast("YPX xodimi yiqitildi! Qidiruv yulduzi oshdi.");
+                  } else {
+                    setWantedStars(Math.min(5, state.wanted + 1));
+                    showToast("Fuqaro yiqitildi! Yerdagi pulni oling (+1★).");
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        if (wSpec.id !== 'fist' && state.wanted < 1) {
+          setWantedStars(1);
+        }
+
+        triggerCrosshairShot(anyHit);
+        updateHud();
+      }
+
+      // -------------------------------------------------------------------
+      // 4G. MODALS (Menu, Settings, Controls, Graphics, Credits, Car Dealership,
+      //     Supermarket + Robbery, Gun Shop, Milliy Kafe, Fast Food, Wardrobe,
+      //     Phone, Armed Missions & Interactive Tashkent Map [M])
+      // -------------------------------------------------------------------
+      const modalBackdrop = document.getElementById('modal-backdrop');
+      const modalTitle = document.getElementById('modal-title');
+      const modalSubtitle = document.getElementById('modal-subtitle');
+      const modalIcon = document.getElementById('modal-icon');
+      const modalBody = document.getElementById('modal-body');
+
+      function openModal(icon, title, subtitle, html) {
+        if (modalIcon) modalIcon.textContent = icon;
+        if (modalTitle) modalTitle.textContent = title;
+        if (modalSubtitle) modalSubtitle.textContent = subtitle;
+        if (modalBody) modalBody.innerHTML = html;
+        if (modalBackdrop) {
+          modalBackdrop.classList.remove('hidden');
+          modalBackdrop.classList.add('flex');
+        }
+      }
+
+      function closeModal() {
+        if (modalBackdrop) {
+          modalBackdrop.classList.add('hidden');
+          modalBackdrop.classList.remove('flex');
+        }
+      }
+
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      modalBackdrop.addEventListener('click', function (e) {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      function openSupermarketModal() {
+        const html = `
+          <div class="mb-3 p-3 rounded-xl border border-rose-500/50 bg-rose-950/30 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-black text-rose-300">💰 Kassa O'g'irlash</div>
+              <div class="text-xs text-slate-300">Kassadan pul o'g'irlasangiz qidiruv yulduzi ko'payadi!</div>
+            </div>
+            <button id="btn-rob-register" class="gta-pill-btn px-3 py-2 text-xs text-rose-300 border-rose-400">
+              ${state.registerRobbed ? "Kassa Bo'sh" : "O'G'IRLASH (+120 000 so'm)"}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${GROCERY_SHELF.map(function (item) {
+              return `
+                <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-white">${item.emoji} ${item.name}</div>
+                    <div class="text-xs text-emerald-300">[${item.cat}] ${item.hp ? '+' + item.hp + ' HP' : ''} ${item.armor ? '+' + item.armor + ' Zirh' : ''}</div>
+                  </div>
+                  <button data-g-id="${item.id}" class="buy-grocery-btn gta-pill-btn px-3 py-1.5 text-xs text-amber-300">
+                    ${formatSom(item.price)}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('🛒', 'SUPERMARKET', "Sotuvchi, kassir, mahsulot javonlari va to'lov", html);
+
+        const robBtn = document.getElementById('btn-rob-register');
+        if (robBtn) {
+          robBtn.addEventListener('click', function () {
+            if (state.registerRobbed) {
+              showToast("Bu kassadan allaqachon pul olingan!");
+              return;
+            }
+            state.registerRobbed = true;
+            state.money += 120000;
+            setWantedStars(Math.min(5, state.wanted + 2));
+            uzbAudio.cash();
+            updateHud();
+            closeModal();
+            showToast("Kassadan 120 000 so'm olindi! Qidiruv yulduzi oshdi!");
+          });
+        }
+
+        document.querySelectorAll('.buy-grocery-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const gid = btn.getAttribute('data-g-id');
+            const item = GROCERY_SHELF.find(function (x) { return x.id === gid; });
+            if (!item) return;
+            if (state.money < item.price) {
+              showToast("Mablag' yetarli emas!");
+              return;
+            }
+            state.money -= item.price;
+            if (item.hp) state.hp = Math.min(100, state.hp + item.hp);
+            if (item.armor) state.armor = Math.min(100, state.armor + item.armor);
+            uzbAudio.cash();
+            updateHud();
+            showToast(item.name + " xarid qilindi!");
+          });
+        });
+      }
+
+      function openGunShopModal() {
+        const html = `
+          <div class="flex flex-col gap-2.5">
+            ${WEAPON_CATALOG.filter(function (w) { return w.id !== 'fist'; }).map(function (w) {
+              const owned = state.ownedWeapons.indexOf(w.id) !== -1;
+              return `
+                <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-white">${w.icon} ${w.name}</div>
+                    <div class="text-xs text-slate-300">Zarar: ${w.dmg} • Masofa: ${w.range}m • O'qdon: ${w.mag}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${!owned ? `
+                      <button data-w-buy="${w.id}" class="buy-weapon-btn gta-pill-btn px-3 py-1.5 text-xs text-amber-300">
+                        Sotib olish: ${formatSom(w.price)}
+                      </button>
+                    ` : `
+                      <button data-w-eq="${w.id}" class="equip-weapon-btn gta-pill-btn px-3 py-1.5 text-xs text-emerald-300">
+                        ${state.currentWeaponId === w.id ? "Qo'lda" : 'Inventardan olish'}
+                      </button>
+                    `}
+                    <button data-w-ammo="${w.id}" class="buy-ammo-btn gta-pill-btn px-2.5 py-1.5 text-xs text-sky-300">
+                      +O'q (${formatSom(w.ammoPrice)})
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('🔫', "ORUJIYE DO'KONI", "Sotuvchi bilan savdo: Makarov PM, AK-47, UZI, Pompali miltiq, Snayper", html);
+
+        document.querySelectorAll('.buy-weapon-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const wid = btn.getAttribute('data-w-buy');
+            const w = WEAPON_CATALOG.find(function (x) { return x.id === wid; });
+            if (!w) return;
+            if (state.money < w.price) {
+              showToast("Qurol olish uchun mablag' yetarli emas!");
+              return;
+            }
+            state.money -= w.price;
+            state.ownedWeapons.push(w.id);
+            state.currentWeaponId = w.id;
+            uzbAudio.cash();
+            updateHud();
+            openGunShopModal();
+            showToast(w.name + " sotib olindi va inventarga tushdi!");
+          });
+        });
+
+        document.querySelectorAll('.equip-weapon-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const wid = btn.getAttribute('data-w-eq');
+            state.currentWeaponId = wid;
+            updateHud();
+            openGunShopModal();
+          });
+        });
+
+        document.querySelectorAll('.buy-ammo-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const wid = btn.getAttribute('data-w-ammo');
+            const w = WEAPON_CATALOG.find(function (x) { return x.id === wid; });
+            if (!w) return;
+            if (state.money < w.ammoPrice) {
+              showToast("O'q olish uchun mablag' yetarli emas!");
+              return;
+            }
+            state.money -= w.ammoPrice;
+            if (!state.ammo[w.id]) state.ammo[w.id] = { mag: w.mag, reserve: 0 };
+            state.ammo[w.id].reserve += w.mag * 2;
+            uzbAudio.cash();
+            updateHud();
+            showToast(w.name + " uchun o'q qo'shildi!");
+          });
+        });
+      }
+
+      function openCafeModal(title, icon, subtitle, menuList, isMilliy) {
+        const html = `
+          <div class="mb-3 p-2.5 rounded-xl border border-amber-400/40 bg-amber-500/10 text-xs text-amber-200 flex items-center justify-between gap-2">
+            <span>${isMilliy ? "🪑 Stol va stulga o'tirdingiz! Taom tanlang — Ofitsiant NPC buyurtmani olib keladi va HP tiklanadi." : "🍔 Kassada sotuvchi kutmoqda! Taom va ichimlik buyurtma bering."}</span>
+            ${isMilliy ? `<button id="btn-stand-up-chair" class="gta-pill-btn px-2.5 py-1 text-xs text-sky-300 shrink-0">Stuldan turish</button>` : ''}
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${menuList.map(function (m) {
+              return `
+                <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-white">${m.emoji} ${m.name}</div>
+                    <div class="text-xs text-emerald-300">Jon tiklanishi: +${m.hp} HP</div>
+                  </div>
+                  <button data-c-id="${m.id}" class="order-food-btn gta-pill-btn px-3 py-1.5 text-xs text-amber-300">
+                    Buyurtma: ${formatSom(m.price)}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal(icon, title, subtitle, html);
+        if (isMilliy) {
+          playerGroup.position.y = -0.32;
+          const standBtn = document.getElementById('btn-stand-up-chair');
+          if (standBtn) {
+            standBtn.addEventListener('click', function () {
+              playerGroup.position.y = 0;
+              closeModal();
+              showToast("Stuldan turdingiz.");
+            });
+          }
+        }
+        document.querySelectorAll('.order-food-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const cid = btn.getAttribute('data-c-id');
+            const dish = menuList.find(function (x) { return x.id === cid; });
+            if (!dish) return;
+            if (state.money < dish.price) {
+              showToast("Buyurtma uchun mablag' yetarli emas!");
+              return;
+            }
+            state.money -= dish.price;
+            state.hp = Math.min(100, state.hp + dish.hp);
+            playerGroup.position.y = 0;
+            uzbAudio.cash();
+            updateHud();
+            showToast("Ofitsiant " + dish.name + " olib keldi! +" + dish.hp + " HP");
+          });
+        });
+      }
+
+      function openWardrobeModal() {
+        const html = `
+          <div class="flex flex-col gap-2.5">
+            ${OUTFIT_CATALOG.map(function (o) {
+              const active = state.outfitId === o.id;
+              return `
+                <div class="p-3 rounded-xl border ${active ? 'border-sky-400 bg-sky-500/10' : 'border-white/15 bg-slate-900/75'} flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-white">🧥 ${o.name}</div>
+                    <div class="text-xs text-sky-300">Uslub: ${o.tag} • Narx: ${o.price === 0 ? 'Bepul' : formatSom(o.price)}</div>
+                  </div>
+                  <button data-out-id="${o.id}" class="select-outfit-btn gta-pill-btn px-3 py-1.5 text-xs text-amber-300">
+                    ${active ? 'Kiyilgan' : (o.price === 0 ? 'Kiyish' : 'Sotib olish & Kiyish')}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('🧥', "KIYIM DO'KONI", "Futbolka, Shim, Krossovka, Kurtka va Kepkani almashtiring", html);
+        document.querySelectorAll('.select-outfit-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const oid = btn.getAttribute('data-out-id');
+            const out = OUTFIT_CATALOG.find(function (x) { return x.id === oid; });
+            if (!out) return;
+            if (state.outfitId !== out.id && out.price > 0) {
+              if (state.money < out.price) {
+                showToast("Kiyim olish uchun mablag' yetarli emas!");
+                return;
+              }
+              state.money -= out.price;
+              uzbAudio.cash();
+            }
+            state.outfitId = out.id;
+            renderPortraitAndOutfit();
+            updateHud();
+            openWardrobeModal();
+            showToast(out.name + " personajda o'zgardi!");
+          });
+        });
+      }
+
+      function openVehiclesGarageModal() {
+        const html = `
+          <div class="mb-3 p-3 rounded-xl border border-sky-400/40 bg-sky-950/30 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-black text-sky-300">🚘 Garaj va Mashina Boshqaruvi</div>
+              <div class="text-xs text-slate-300">Garajdagi mashinalar: ${state.garageCars.join(', ') || "Bo'sh"} • Uy darajasi: ${state.houseLevel} • Garaj darajasi: ${state.garageLevel}</div>
+            </div>
+            <div class="flex gap-1.5">
+              <button id="btn-spawn-garage-car" class="gta-pill-btn px-2.5 py-1.5 text-xs text-emerald-300">Garajdan chiqarish</button>
+              <button id="btn-upgrade-home" class="gta-pill-btn px-2.5 py-1.5 text-xs text-amber-300">Uy/Garaj + (80 000 so'm)</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${UZBEK_CAR_MODELS.map(function (c) {
+              const owned = state.ownedCars.indexOf(c.name) !== -1;
+              return `
+                <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-white">🚗 ${c.name}</div>
+                    <div class="text-xs text-slate-300">Maks. tezlik: ${Math.round(c.maxSpeed * 3.8)} km/h</div>
+                  </div>
+                  <button data-car-name="${c.name}" class="buy-or-call-car gta-pill-btn px-3 py-1.5 text-xs ${owned ? 'text-emerald-300' : 'text-amber-300'}">
+                    ${owned ? 'Garajga qo\'yish' : 'Olish: ' + formatSom(c.price)}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('🚗', 'MASHINALAR & GARAJ', "O'zbekistonda mashhur avtomobillar va shaxsiy garaj", html);
+
+        const spawnBtn = document.getElementById('btn-spawn-garage-car');
+        if (spawnBtn) {
+          spawnBtn.addEventListener('click', function () {
+            const modelName = state.garageCars[state.garageCars.length - 1] || 'CHEVROLET GENTRA';
+            const spec = UZBEK_CAR_MODELS.find(function (x) { return x.name === modelName; }) || UZBEK_CAR_MODELS[0];
+            const v = createVehicle({
+              model: spec.name,
+              x: playerGroup.position.x + 3,
+              z: playerGroup.position.z + 3,
+              yaw: playerGroup.rotation.y,
+              color: spec.color,
+              hasDriver: false,
+              maxSpeed: spec.maxSpeed
+            });
+            void v;
+            closeModal();
+            showToast(spec.name + " mashinasi oldingizda paydo bo'ldi! [E/F] bilan kiring.");
+          });
+        }
+
+        const upgBtn = document.getElementById('btn-upgrade-home');
+        if (upgBtn) {
+          upgBtn.addEventListener('click', function () {
+            if (state.money < 80000) {
+              showToast("Uy va garajni yaxshilash uchun 80 000 so'm kerak!");
+              return;
+            }
+            state.money -= 80000;
+            state.houseLevel += 1;
+            state.garageLevel += 1;
+            uzbAudio.cash();
+            updateHud();
+            openVehiclesGarageModal();
+            showToast("Uy va garaj yaxshilandi!");
+          });
+        }
+
+        document.querySelectorAll('.buy-or-call-car').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const cname = btn.getAttribute('data-car-name');
+            const spec = UZBEK_CAR_MODELS.find(function (x) { return x.name === cname; });
+            if (!spec) return;
+            const owned = state.ownedCars.indexOf(cname) !== -1;
+            if (!owned) {
+              if (state.money < spec.price) {
+                showToast("Bu mashinani olish uchun mablag' yetarli emas!");
+                return;
+              }
+              state.money -= spec.price;
+              state.ownedCars.push(cname);
+              uzbAudio.cash();
+            }
+            if (state.garageCars.indexOf(cname) === -1) {
+              state.garageCars.push(cname);
+            }
+            updateHud();
+            openVehiclesGarageModal();
+            showToast(cname + " garajda saqlandi!");
+          });
+        });
+      }
+
+      function openMissionsModal() {
+        const html = `
+          <div class="flex flex-col gap-2.5">
+            ${ARMED_MISSIONS.map(function (m, idx) {
+              const starsEarned = state.completedMissions[m.id] || 0;
+              return `
+                <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 flex items-center justify-between gap-2">
+                  <div>
+                    <div class="font-black text-amber-300">★ ${m.title} ${starsEarned ? '<span class="text-emerald-400">(' + '★'.repeat(starsEarned) + ')</span>' : ''}</div>
+                    <div class="text-xs italic text-sky-200 mt-0.5">${m.dialogue}</div>
+                    <div class="text-xs text-slate-300 mt-0.5">${m.desc}</div>
+                    <div class="text-xs text-emerald-400 font-bold mt-0.5">Mukofot: ${formatSom(m.reward)} • Vaqt: ${formatTimer(m.timeLimit)} • Qidiruv: +${m.starsOnStart}★</div>
+                  </div>
+                  <button data-m-idx="${idx}" class="start-mission-btn gta-pill-btn px-3 py-2 text-xs text-emerald-300 shrink-0">
+                    Boshlash
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+        openModal('★', 'OTISHMALI MISSIYALAR & BANK SSENARIYSI', "Dostavkasiz haqiqiy GTA missiyalari (1–3 yulduz baholash)", html);
+        document.querySelectorAll('.start-mission-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const idx = parseInt(btn.getAttribute('data-m-idx'), 10);
+            const m = ARMED_MISSIONS[idx];
+            if (!m) return;
+            state.activeMissionIdx = idx;
+            state.missionTimer = m.timeLimit;
+            state.missionActive = true;
+            state.waypoint = { x: m.x, z: m.z, label: m.title };
+            setWantedStars(Math.max(state.wanted, m.starsOnStart));
+            spawnMissionWave(m.enemyCount, false);
+            updateHud();
+            closeModal();
+            showToast(m.dialogue);
+          });
+        });
+      }
+
+      function openPhoneModal() {
+        const html = `
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <button id="ph-map" class="gta-pill-btn p-3 flex flex-col items-center gap-1">
+              <span class="text-xl">🗺️</span>
+              <span class="text-xs text-amber-300">Xarita</span>
+            </button>
+            <button id="ph-contacts" class="gta-pill-btn p-3 flex flex-col items-center gap-1">
+              <span class="text-xl">📞</span>
+              <span class="text-xs text-emerald-300">Kontaktlar</span>
+            </button>
+            <button id="ph-missions" class="gta-pill-btn p-3 flex flex-col items-center gap-1">
+              <span class="text-xl">★</span>
+              <span class="text-xs text-rose-300">Missiyalar</span>
+            </button>
+            <button id="ph-cars" class="gta-pill-btn p-3 flex flex-col items-center gap-1">
+              <span class="text-xl">🚗</span>
+              <span class="text-xs text-sky-300">Mashinalar</span>
+            </button>
+            <button id="ph-bank" class="gta-pill-btn p-3 flex flex-col items-center gap-1">
+              <span class="text-xl">🏦</span>
+              <span class="text-xs text-amber-300">Bank hisobi</span>
+            </button>
+            <button id="ph-settings" class="gta-pill-btn p-3 flex flex-col items-center gap-1">
+              <span class="text-xl">⚙️</span>
+              <span class="text-xs text-purple-300">Sozlamalar</span>
+            </button>
+          </div>
+        `;
+        openModal('📱', 'TELEFON MENYUSI', "Xarita, Kontaktlar, Missiyalar, Mashinalar, Bank hisobi, Sozlamalar", html);
+
+        const phMap = document.getElementById('ph-map');
+        const phContacts = document.getElementById('ph-contacts');
+        const phMissions = document.getElementById('ph-missions');
+        const phCars = document.getElementById('ph-cars');
+        const phBank = document.getElementById('ph-bank');
+        const phSettings = document.getElementById('ph-settings');
+
+        if (phMap) phMap.addEventListener('click', openTashkentMapModal);
+        if (phContacts) {
+          phContacts.addEventListener('click', function () {
+            openModal('📞', 'KONTAKTLAR', "Tezkor aloqa xizmatlari", `
+              <div class="flex flex-col gap-2">
+                <button id="c-medic" class="gta-pill-btn p-3 text-left flex justify-between items-center">
+                  <span>🚑 Tez Tibbiy Yordam (100 HP)</span>
+                  <span class="text-emerald-300">15 000 so'm</span>
+                </button>
+                <button id="c-lawyer" class="gta-pill-btn p-3 text-left flex justify-between items-center">
+                  <span>⭐ Qidiruv Yulduzini Kamaytirish (-1★)</span>
+                  <span class="text-amber-300">25 000 so'm</span>
+                </button>
+              </div>
+            `);
+            const mBtn = document.getElementById('c-medic');
+            const lBtn = document.getElementById('c-lawyer');
+            if (mBtn) mBtn.addEventListener('click', function () {
+              if (state.money < 15000) { showToast("Mablag' yetarli emas!"); return; }
+              state.money -= 15000; state.hp = 100; uzbAudio.cash(); updateHud(); showToast("100 HP tiklandi!");
+            });
+            if (lBtn) lBtn.addEventListener('click', function () {
+              if (state.money < 25000) { showToast("Mablag' yetarli emas!"); return; }
+              state.money -= 25000; setWantedStars(Math.max(0, state.wanted - 1)); uzbAudio.cash(); updateHud(); showToast("Qidiruv yulduzi kamaytirildi!");
+            });
+          });
+        }
+        if (phMissions) phMissions.addEventListener('click', openMissionsModal);
+        if (phCars) phCars.addEventListener('click', openVehiclesGarageModal);
+        if (phBank) {
+          phBank.addEventListener('click', function () {
+            openModal('🏦', 'BANK HISOBI', "Naqd pul va bank hisob raqami o'rtasida o'tkazma", `
+              <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 mb-3">
+                <div>Hisob raqami: <span class="font-mono text-sky-300">UZB-8600-1204-9900</span></div>
+                <div>Naqd pul: <span class="text-emerald-400 font-black">${formatMoney(state.money)}</span></div>
+                <div>Bank balansi: <span class="text-sky-300 font-black">${formatMoney(state.bankBalance)}</span></div>
+              </div>
+              <div class="flex gap-2">
+                <button id="b-deposit" class="gta-pill-btn flex-1 py-2.5 text-xs text-emerald-300">Bankka qo'yish ($25,000)</button>
+                <button id="b-withdraw" class="gta-pill-btn flex-1 py-2.5 text-xs text-amber-300">Bankdan yechish ($25,000)</button>
+              </div>
+            `);
+            const dep = document.getElementById('b-deposit');
+            const wit = document.getElementById('b-withdraw');
+            if (dep) dep.addEventListener('click', function () {
+              if (state.money < 25000) { showToast("Naqd pul yetarli emas!"); return; }
+              state.money -= 25000; state.bankBalance += 25000; uzbAudio.cash(); updateHud(); openPhoneModal();
+            });
+            if (wit) wit.addEventListener('click', function () {
+              if (state.bankBalance < 25000) { showToast("Bank balansida mablag' yetarli emas!"); return; }
+              state.bankBalance -= 25000; state.money += 25000; uzbAudio.cash(); updateHud(); openPhoneModal();
+            });
+          });
+        }
+        if (phSettings) phSettings.addEventListener('click', openSettingsModal);
+      }
+
+      function openSettingsModal() {
+        openModal('⚙️', 'SOZLAMALAR', "Ovoz, saqlash va o'yin sozlamalari", `
+          <div class="flex flex-col gap-2.5">
+            <button id="s-toggle-audio" class="gta-pill-btn p-3 text-left flex justify-between items-center">
+              <span>🔊 Ovoz effekti</span>
+              <span class="text-amber-300">${uzbAudio.muted ? "O'chiq" : 'Yoniq'}</span>
+            </button>
+            <button id="s-save-now" class="gta-pill-btn p-3 text-left flex justify-between items-center">
+              <span>💾 Progressni hozir saqlash (LocalStorage)</span>
+              <span class="text-emerald-300">Saqlash</span>
+            </button>
+          </div>
+        `);
+        const aBtn = document.getElementById('s-toggle-audio');
+        const sBtn = document.getElementById('s-save-now');
+        if (aBtn) aBtn.addEventListener('click', function () {
+          uzbAudio.muted = !uzbAudio.muted;
+          document.getElementById('btn-audio-toggle').textContent = uzbAudio.muted ? '🔇' : '🔊';
+          openSettingsModal();
+        });
+        if (sBtn) sBtn.addEventListener('click', function () {
+          saveGameProgress();
+          showToast("Progress LocalStorage'ga saqlandi!");
+        });
+      }
+
+      function openControlsModal() {
+        openModal('🎮', 'BOSHQARUV', "Kompyuter/Noutbuk va Mobil (Yonlama) boshqaruvi", `
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75">
+              <div class="font-black text-amber-300 mb-1.5">💻 KOMPYUTER / NOUTBUK</div>
+              <ul class="text-xs text-slate-200 space-y-1">
+                <li><b>WASD / Strelkalar</b> — yurish / mashina</li>
+                <li><b>Shift</b> — yugurish • <b>Space</b> — sakrash / otish</li>
+                <li><b>E</b> — mashinaga kirish / interaktiv obyektlar</li>
+                <li><b>F</b> — mashinadan tushish • <b>M</b> — xarita</li>
+                <li><b>Tab</b> — telefon • <b>Esc</b> — pauza/menyu</li>
+                <li><b>Sichqoncha</b> — kamera (chap/o'ng tugma)</li>
+              </ul>
+            </div>
+            <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75">
+              <div class="font-black text-emerald-300 mb-1.5">📱 MOBIL (YONLAMA)</div>
+              <ul class="text-xs text-slate-200 space-y-1">
+                <li><b>Chap joystick</b> — yurish</li>
+                <li><b>O'ng ekran surish</b> — kamera boshqaruvi</li>
+                <li><b>Pritsel, Otish, E-Harakat, Mashina, Yugurish, Sakrash</b></li>
+                <li><b>Gaz, Tormoz, Rul (◄ ►), Signal, Xarita, Telefon</b></li>
+              </ul>
+            </div>
+          </div>
+        `);
+      }
+
+      function openGraphicsModal() {
+        openModal('🖥️', 'GRAFIKA SOZLAMALARI', "Low, Medium, High grafik sifat rejimini tanlang", `
+          <div class="flex flex-col gap-2.5">
+            <div class="text-xs text-slate-300">Joriy rejim: <span class="text-amber-300 font-black">${state.graphicsQuality}</span></div>
+            <div class="grid grid-cols-3 gap-2">
+              ${['Low', 'Medium', 'High'].map(function (q) {
+                return `<button data-q="${q}" class="set-q-btn gta-pill-btn py-2.5 text-xs ${state.graphicsQuality === q ? 'border-emerald-400 text-emerald-300' : ''}">${q}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `);
+        document.querySelectorAll('.set-q-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.graphicsQuality = btn.getAttribute('data-q');
+            applyGraphicsQuality();
+            saveGameProgress();
+            openGraphicsModal();
+            showToast("Grafika rejimi: " + state.graphicsQuality);
+          });
+        });
+      }
+
+      function openCreditsModal() {
+        openModal('🎬', 'MUALLIFLAR', "UZB GTA 3.0 — TOSHKENT SHIDDATI", `
+          <div class="p-3 rounded-xl border border-white/15 bg-slate-900/75 text-xs text-slate-200 space-y-1.5">
+            <div class="font-black text-amber-300 text-sm">UZB GTA 3.0 — TOSHKENT SHIDDATI</div>
+            <div>3D Open World Dvijogi: Three.js / WebGL & HTML5 Canvas</div>
+            <div>Muhit: Toshkent shahri, 4 xonali uy + avtomatik garaj, Milliy Bank, Orujiye, Milliy Kafe, Fast Food, Supermarket va Kiyim do'koni.</div>
+          </div>
+        `);
+      }
+
+      function openTashkentMapModal() {
+        const html = `
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="text-xs text-slate-300">Xaritani bosing — GPS yo'nalishi chiziladi. Masshtab: <b id="map-zoom-label">${state.mapZoom.toFixed(1)}x</b></span>
+              <div class="flex gap-1.5">
+                <button id="btn-map-zoom-in" class="gta-pill-btn px-2.5 py-1 text-xs text-emerald-300">+ Zoom</button>
+                <button id="btn-map-zoom-out" class="gta-pill-btn px-2.5 py-1 text-xs text-sky-300">- Zoom</button>
+                <button id="btn-clear-gps" class="gta-pill-btn px-2.5 py-1 text-xs text-rose-300">✕ GPS</button>
+              </div>
+            </div>
+            <div class="relative w-full h-64 sm:h-72 rounded-2xl overflow-hidden border-2 border-amber-400/60 bg-slate-900">
+              <canvas id="full-map-canvas" width="600" height="360" class="w-full h-full block cursor-crosshair"></canvas>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${LANDMARKS.map(function (lm) {
+                return `<button data-lm-id="${lm.id}" class="gps-lm-btn gta-pill-btn px-2.5 py-1.5 text-xs text-amber-300">${lm.icon} ${lm.name}</button>`;
+              }).join('')}
+              ${ARMED_MISSIONS.map(function (m, idx) {
+                return `<button data-m-gps="${idx}" class="gps-m-btn gta-pill-btn px-2.5 py-1.5 text-xs text-rose-300">★ ${idx + 1}-Missiya</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        openModal('🗺️', 'TOSHKENT KARTASI [M]', "Uy, Garaj, Bank, Orujiye, Kafe, Fast Food, Supermarket, Missiyalar, Benzin & Politsiya", html);
+
+        const fCan = document.getElementById('full-map-canvas');
+        function drawFullMap() {
+          if (!fCan) return;
+          const zLbl = document.getElementById('map-zoom-label');
+          if (zLbl) zLbl.textContent = state.mapZoom.toFixed(1) + 'x';
+
+          const ctx = fCan.getContext('2d');
+          const w = fCan.width;
+          const h = fCan.height;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, w, h);
+
+          ctx.fillStyle = '#1e293b';
+          for (let gx = 20; gx < w - 20; gx += 95) {
+            for (let gy = 20; gy < h - 20; gy += 85) {
+              ctx.fillRect(gx, gy, 72, 62);
+            }
+          }
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
+          ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
+          ctx.stroke();
+
+          function worldToMap(wx, wz) {
+            const relX = (wx - playerGroup.position.x * (state.mapZoom > 1 ? 0.5 : 0)) / 90 * state.mapZoom;
+            const relZ = (wz - playerGroup.position.z * (state.mapZoom > 1 ? 0.5 : 0)) / 90 * state.mapZoom;
+            return {
+              x: w / 2 + relX * (w * 0.44),
+              y: h / 2 + relZ * (h * 0.44)
+            };
+          }
+
+          LANDMARKS.forEach(function (lm) {
+            const p = worldToMap(lm.x, lm.z);
+            ctx.fillStyle = lm.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 11px Inter, sans-serif';
+            ctx.fillText(lm.icon + ' ' + lm.name.split(' ')[0], p.x + 9, p.y + 4);
+          });
+
+          ARMED_MISSIONS.forEach(function (m, idx) {
+            const mp = worldToMap(m.x, m.z);
+            ctx.fillStyle = '#fde047';
+            ctx.font = 'bold 14px Inter, sans-serif';
+            ctx.fillText('★' + (idx + 1), mp.x - 7, mp.y + 5);
+          });
+
+          const pp = worldToMap(playerGroup.position.x, playerGroup.position.z);
+          if (state.waypoint) {
+            const wp = worldToMap(state.waypoint.x, state.waypoint.z);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.setLineDash([7, 5]);
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(pp.x, pp.y);
+            ctx.lineTo(wp.x, wp.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.arc(wp.x, wp.y, 12, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(pp.x, pp.y, 8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        drawFullMap();
+
+        if (fCan) {
+          fCan.addEventListener('click', function (e) {
+            const rect = fCan.getBoundingClientRect();
+            const nx = ((e.clientX - rect.left) / rect.width) * fCan.width;
+            const ny = ((e.clientY - rect.top) / rect.height) * fCan.height;
+            const wx = ((nx - fCan.width / 2) / (fCan.width * 0.44)) * (90 / state.mapZoom);
+            const wz = ((ny - fCan.height / 2) / (fCan.height * 0.44)) * (90 / state.mapZoom);
+            state.waypoint = { x: wx, z: wz, label: 'GPS Manzil' };
+            updateMissionBanner();
+            drawFullMap();
+            showToast("GPS yo'nalishi chizildi!");
+          });
+        }
+
+        const zIn = document.getElementById('btn-map-zoom-in');
+        const zOut = document.getElementById('btn-map-zoom-out');
+        if (zIn) zIn.addEventListener('click', function () { state.mapZoom = Math.min(2.2, state.mapZoom + 0.3); drawFullMap(); });
+        if (zOut) zOut.addEventListener('click', function () { state.mapZoom = Math.max(0.8, state.mapZoom - 0.3); drawFullMap(); });
+
+        document.querySelectorAll('.gps-lm-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const lid = btn.getAttribute('data-lm-id');
+            const lm = LANDMARKS.find(function (x) { return x.id === lid; });
+            if (!lm) return;
+            state.waypoint = { x: lm.x, z: lm.z, label: lm.name };
+            updateMissionBanner();
+            drawFullMap();
+            showToast("GPS: " + lm.name);
+          });
+        });
+
+        document.querySelectorAll('.gps-m-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const midx = parseInt(btn.getAttribute('data-m-gps'), 10);
+            const m = ARMED_MISSIONS[midx];
+            if (!m) return;
+            state.waypoint = { x: m.x, z: m.z, label: m.title };
+            updateMissionBanner();
+            drawFullMap();
+            showToast("GPS: " + m.title);
+          });
+        });
+
+        const clrBtn = document.getElementById('btn-clear-gps');
+        if (clrBtn) {
+          clrBtn.addEventListener('click', function () {
+            state.waypoint = null;
+            updateMissionBanner();
+            drawFullMap();
+            showToast("GPS yo'nalishi tozalandi.");
+          });
+        }
+      }
+
+      // =====================================================================
+      // 5. CONTROLS (Joystick, Camera Drag/Touch, Keyboard, Car & HUD Buttons)
+      // =====================================================================
+      const keys = {};
+      const touchInput = { moveX: 0, moveY: 0, sprint: false, gas: false, brake: false, steerL: false, steerR: false };
+
+      let camYaw = 0;
+      let camPitch = 0.34;
+      let camDragId = null;
+      let lastCamX = 0;
+      let lastCamY = 0;
+      let playerJumpVy = 0;
+
+      const joyZone = document.getElementById('joystick-zone');
+      const joyStick = document.getElementById('joystick-stick');
+      let joyPointerId = null;
+
+      function updateJoystick(clientX, clientY) {
+        if (!joyZone || !joyStick) return;
+        const r = joyZone.getBoundingClientRect();
+        const cx = r.left + r.width / 2;
+        const cy = r.top + r.height / 2;
+        const maxR = r.width * 0.36;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        joyStick.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+        touchInput.moveX = dx / maxR;
+        touchInput.moveY = -dy / maxR;
+      }
+
+      function resetJoystick() {
+        joyPointerId = null;
+        touchInput.moveX = 0;
+        touchInput.moveY = 0;
+        if (joyStick) joyStick.style.transform = 'translate(0px, 0px)';
+      }
+
+      if (joyZone) {
+        joyZone.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          uzbAudio.ensureCtx();
+          joyPointerId = e.pointerId;
+          joyZone.setPointerCapture(e.pointerId);
+          updateJoystick(e.clientX, e.clientY);
+        });
+        joyZone.addEventListener('pointermove', function (e) {
+          if (e.pointerId === joyPointerId) updateJoystick(e.clientX, e.clientY);
+        });
+        joyZone.addEventListener('pointerup', function (e) {
+          if (e.pointerId === joyPointerId) resetJoystick();
+        });
+        joyZone.addEventListener('pointercancel', function (e) {
+          if (e.pointerId === joyPointerId) resetJoystick();
+        });
+      }
+
+      gameCanvas.addEventListener('pointerdown', function (e) {
+        if (e.button === 2) {
+          e.preventDefault();
+          setAimState(!state.isAiming);
+          return;
+        }
+        if (camDragId === null) {
+          camDragId = e.pointerId;
+          lastCamX = e.clientX;
+          lastCamY = e.clientY;
+        }
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (e.pointerId === camDragId) {
+          const dx = e.clientX - lastCamX;
+          const dy = e.clientY - lastCamY;
+          lastCamX = e.clientX;
+          lastCamY = e.clientY;
+          camYaw -= dx * 0.0065;
+          camPitch = Math.max(0.10, Math.min(1.05, camPitch + dy * 0.005));
+        }
+      });
+
+      window.addEventListener('pointerup', function (e) {
+        if (e.pointerId === camDragId) camDragId = null;
+      });
+      window.addEventListener('pointercancel', function (e) {
+        if (e.pointerId === camDragId) camDragId = null;
+      });
+
+      window.addEventListener('contextmenu', function (e) {
+        if (e.target && e.target.id === 'game-canvas') {
+          e.preventDefault();
+        }
+      });
+
+      function triggerJump() {
+        if (!state.inCar && playerGroup.position.y <= 0.02 && playerJumpVy <= 0) {
+          playerJumpVy = 8.2;
+          uzbAudio.step();
+        }
+      }
+
+      function enterOrExitCar() {
+        if (state.inCar && state.activeCar) {
+          const c = state.activeCar;
+          state.inCar = false;
+          state.activeCar = null;
+          c.hasDriver = false;
+          c.driver.visible = false;
+          playerGroup.visible = true;
+          playerGroup.position.set(c.mesh.position.x + Math.cos(c.mesh.rotation.y) * 2.2, 0, c.mesh.position.z - Math.sin(c.mesh.rotation.y) * 2.2);
+          uzbAudio.door();
+          updateHud();
+          showToast("Mashinadan tushdingiz.");
+          return;
+        }
+
+        let nearest = null;
+        let bestD = 4.8;
+        vehicles.forEach(function (v) {
+          const d = Math.hypot(v.mesh.position.x - playerGroup.position.x, v.mesh.position.z - playerGroup.position.z);
+          if (d < bestD) {
+            bestD = d;
+            nearest = v;
+          }
+        });
+
+        if (!nearest) {
+          showToast("Yaqin atrofda mashina yo'q.");
+          return;
+        }
+
+        const wasOccupied = nearest.hasDriver;
+        nearest.hasDriver = true;
+        nearest.driver.visible = false;
+        state.inCar = true;
+        state.activeCar = nearest;
+        state.carSpeed = nearest.speed || 0;
+        playerGroup.visible = false;
+        uzbAudio.door();
+        updateHud();
+        if (wasOccupied) {
+          setWantedStars(Math.min(5, state.wanted + 1));
+          showToast(nearest.model + " o'g'irlandi! (+1★)");
+        } else {
+          showToast(nearest.model + " ruliga o'tirdingiz!");
+        }
+      }
+
+      function triggerContextualInteraction() {
+        const px = playerGroup.position.x;
+        const pz = playerGroup.position.z;
+
+        // Open/close nearby house room doors
+        for (let d = 0; d < houseDoors.length; d++) {
+          const hd = houseDoors[d];
+          if (Math.hypot(px - hd.x, pz - hd.z) < 2.6) {
+            hd.open = !hd.open;
+            uzbAudio.door();
+            showToast(hd.label + (hd.open ? ' ochildi' : ' yopildi'));
+            return;
+          }
+        }
+
+        // If near a car, enter it
+        let nearCar = false;
+        vehicles.forEach(function (v) {
+          if (Math.hypot(v.mesh.position.x - px, v.mesh.position.z - pz) < 3.6) nearCar = true;
+        });
+        if (!state.inCar && nearCar) {
+          enterOrExitCar();
+          return;
+        }
+
+        if (Math.hypot(px - 0, pz - (-52)) < 7.0) {
+          state.bankVaultRobbed = true;
+          state.money += 1500000;
+          setWantedStars(Math.max(state.wanted, 4));
+          uzbAudio.cash();
+          updateHud();
+          showToast("MILLIY BANK SEYFI BUZILDI! +1 500 000 so'm! (4★ Qidiruv)");
+          return;
+        }
+        if (Math.hypot(px - (-34), pz - 18.5) < 6.5) { openGunShopModal(); return; }
+        if (Math.hypot(px - (-32), pz - (-15.5)) < 6.5) {
+          openCafeModal('MILLIY TAOMLAR KAFESI', '🍲', "Stolga o'tirib milliy taom buyurtma bering", MILLIY_CAFE_MENU, true);
+          return;
+        }
+        if (Math.hypot(px - 34, pz - 28.5) < 6.5) {
+          openCafeModal('FAST FOOD', '🍔', "Kassada sotuvchi orqali buyurtma bering", FASTFOOD_MENU, false);
+          return;
+        }
+        if (Math.hypot(px - 36, pz - (-5.5)) < 6.5) { openSupermarketModal(); return; }
+        if (Math.hypot(px - (-38), pz - (-41)) < 7.0) { openVehiclesGarageModal(); return; }
+        if (Math.hypot(px - 46, pz - (-28)) < 6.5) { openWardrobeModal(); return; }
+        if (Math.hypot(px - (-24), pz - 32) < 6.5) {
+          if (state.activeCar) state.activeCar.fuel = 100;
+          state.money = Math.max(0, state.money - 15000);
+          uzbAudio.cash();
+          updateHud();
+          showToast("Benzin shoxobchasi: Bak 100% to'ldirildi!");
+          return;
+        }
+        if (Math.hypot(px - 33, pz - 26) < 6.5) { openVehiclesGarageModal(); return; }
+        openMissionsModal();
+      }
+
+      const mainMenuOverlay = document.getElementById('main-menu-overlay');
+      function handleGameStart(loadSaved) {
+        try {
+          uzbAudio.ensureCtx();
+          if (loadSaved) {
+            loadGameProgress(false);
+          }
+          state.gameStarted = true;
+          state.paused = false;
+          if (mainMenuOverlay) {
+            mainMenuOverlay.classList.add('hidden');
+            mainMenuOverlay.style.display = 'none';
+          }
+          updateHud();
+          showToast("UZB GTA 3.0 — TOSHKENT SHIDDATI boshlandi!");
+        } catch (err) {
+          console.error('handleGameStart error:', err);
+          state.gameStarted = true;
+          state.paused = false;
+          if (mainMenuOverlay) {
+            mainMenuOverlay.classList.add('hidden');
+            mainMenuOverlay.style.display = 'none';
+          }
+        }
+      }
+      window.__uzbOnGameStarted = handleGameStart;
+
+      document.getElementById('menu-btn-start').addEventListener('click', function () {
+        handleGameStart(false);
+      });
+      document.getElementById('menu-btn-continue').addEventListener('click', function () {
+        handleGameStart(true);
+      });
+      document.getElementById('menu-btn-settings').addEventListener('click', openSettingsModal);
+      document.getElementById('menu-btn-controls').addEventListener('click', openControlsModal);
+      document.getElementById('menu-btn-graphics').addEventListener('click', openGraphicsModal);
+      document.getElementById('menu-btn-credits').addEventListener('click', openCreditsModal);
+
+      document.getElementById('btn-hud-menu').addEventListener('click', function () {
+        state.paused = true;
+        saveGameProgress();
+        if (mainMenuOverlay) {
+          mainMenuOverlay.classList.remove('hidden');
+          mainMenuOverlay.style.display = 'flex';
+        }
+      });
+
+      document.getElementById('btn-aim').addEventListener('click', function () { setAimState(!state.isAiming); });
+      document.getElementById('btn-shoot').addEventListener('click', performPlayerAttack);
+      document.getElementById('btn-driveby').addEventListener('click', performPlayerAttack);
+      document.getElementById('btn-jump').addEventListener('click', triggerJump);
+      document.getElementById('btn-car-enter').addEventListener('click', enterOrExitCar);
+      document.getElementById('btn-car-exit').addEventListener('click', enterOrExitCar);
+      document.getElementById('btn-interact').addEventListener('click', triggerContextualInteraction);
+      document.getElementById('btn-context-prompt').addEventListener('click', triggerContextualInteraction);
+      document.getElementById('btn-horn').addEventListener('click', function () { uzbAudio.horn(); });
+
+      document.getElementById('btn-cycle-weapon').addEventListener('click', function () {
+        const idx = state.ownedWeapons.indexOf(state.currentWeaponId);
+        state.currentWeaponId = state.ownedWeapons[(idx + 1) % state.ownedWeapons.length];
+        updateHud();
+      });
+
+      document.getElementById('btn-hud-time').addEventListener('click', function () {
+        state.timeIdx = (state.timeIdx + 1) % TIME_PHASES.length;
+        applyEnvironment();
+        updateHud();
+      });
+
+      document.getElementById('btn-hud-weather').addEventListener('click', function () {
+        state.weatherIdx = (state.weatherIdx + 1) % WEATHER_MODES.length;
+        applyEnvironment();
+        updateHud();
+      });
+
+      document.getElementById('btn-cam-mode').addEventListener('click', function () {
+        state.camMode = (state.camMode + 1) % 3;
+        showToast("Kamera: " + (state.camMode === 0 ? "Standart" : state.camMode === 1 ? "Yaqin" : "Yuqori"));
+      });
+
+      document.getElementById('btn-audio-toggle').addEventListener('click', function () {
+        uzbAudio.muted = !uzbAudio.muted;
+        document.getElementById('btn-audio-toggle').textContent = uzbAudio.muted ? '🔇' : '🔊';
+      });
+
+      document.getElementById('btn-fullscreen-toggle').addEventListener('click', function () {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(function () {});
+        }
+      });
+
+      document.getElementById('minimap-shell').addEventListener('click', openTashkentMapModal);
+      document.getElementById('btn-open-map').addEventListener('click', openTashkentMapModal);
+      document.getElementById('dock-phone').addEventListener('click', openPhoneModal);
+      document.getElementById('dock-shop').addEventListener('click', openSupermarketModal);
+      document.getElementById('dock-cafe').addEventListener('click', function () {
+        openCafeModal('MILLIY TAOMLAR KAFESI', '🍲', "Osh, Somsa, Shashlik, Manti, Lag'mon, Sho'rva, Norin", MILLIY_CAFE_MENU, true);
+      });
+      document.getElementById('dock-fastfood').addEventListener('click', function () {
+        openCafeModal('FAST FOOD', '🍔', "Lavash, Burger, Hot-dog, Fri, Cola", FASTFOOD_MENU, false);
+      });
+      document.getElementById('dock-wardrobe').addEventListener('click', openWardrobeModal);
+      document.getElementById('dock-gunshop').addEventListener('click', openGunShopModal);
+
+      function bindHoldBtn(id, prop) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('pointerdown', function (e) { e.preventDefault(); touchInput[prop] = true; el.classList.add('pressed'); });
+        el.addEventListener('pointerup', function () { touchInput[prop] = false; el.classList.remove('pressed'); });
+        el.addEventListener('pointerleave', function () { touchInput[prop] = false; el.classList.remove('pressed'); });
+        el.addEventListener('pointercancel', function () { touchInput[prop] = false; el.classList.remove('pressed'); });
+      }
+      bindHoldBtn('btn-gas', 'gas');
+      bindHoldBtn('btn-brake', 'brake');
+      bindHoldBtn('btn-steer-l', 'steerL');
+      bindHoldBtn('btn-steer-r', 'steerR');
+      bindHoldBtn('btn-sprint', 'sprint');
+
+      window.addEventListener('keydown', function (e) {
+        keys[e.code] = true;
+        if (e.code === 'KeyE') {
+          if (state.inCar) enterOrExitCar();
+          else triggerContextualInteraction();
+        }
+        if (e.code === 'KeyF') {
+          enterOrExitCar();
+        }
+        if (e.code === 'KeyM') openTashkentMapModal();
+        if (e.code === 'Tab') { e.preventDefault(); openPhoneModal(); }
+        if (e.code === 'Escape') {
+          state.paused = !state.paused;
+          if (mainMenuOverlay) {
+            mainMenuOverlay.classList.toggle('hidden', !state.paused);
+            mainMenuOverlay.style.display = state.paused ? 'flex' : 'none';
+          }
+        }
+        if (e.code === 'KeyV') state.camMode = (state.camMode + 1) % 3;
+        if (e.code === 'Space') { e.preventDefault(); triggerJump(); }
+      });
+
+      window.addEventListener('keyup', function (e) {
+        keys[e.code] = false;
+      });
+
+      const rotatePrompt = document.getElementById('rotatePrompt');
+      document.getElementById('btn-dismiss-portrait').addEventListener('click', function () {
+        if (rotatePrompt) rotatePrompt.classList.remove('active');
+      });
+      document.getElementById('btn-force-landscape').addEventListener('click', function () {
+        if (rotatePrompt) rotatePrompt.classList.remove('active');
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(function () {});
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          screen.orientation.lock('landscape').catch(function () {});
+        }
+      });
+
+      // =====================================================================
+      // 6. ENVIRONMENT, COLLISION, PHYSICS & MAIN LOOP
+      // =====================================================================
+      function applyEnvironment() {
+        const tp = TIME_PHASES[state.timeIdx] || TIME_PHASES[0];
+        const wm = WEATHER_MODES[state.weatherIdx] || WEATHER_MODES[0];
+        scene.background = new THREE.Color(tp.night ? 0x060b19 : tp.hor);
+        fog.color.setHex(tp.night ? 0x0b1224 : tp.fog);
+        fog.density = wm.fog;
+        hemiLight.intensity = tp.hemi;
+        dirLight.intensity = tp.dir;
+        dirLight.color.setHex(tp.night ? 0x93c5fd : 0xfffbeb);
+        rainPoints.visible = !!wm.rain;
+        streetLamps.forEach(function (sl) {
+          sl.light.intensity = tp.night ? 1.4 : 0;
+          sl.bulb.material.color.setHex(tp.night ? 0xfde047 : 0x64748b);
+        });
+      }
+      applyEnvironment();
+
+      function resolveCollisions(pos, radius, isVehicle) {
+        const limit = 165;
+        if (pos.x < -limit) pos.x = -limit;
+        if (pos.x > limit) pos.x = limit;
+        if (pos.z < -limit) pos.z = -limit;
+        if (pos.z > limit) pos.z = limit;
+
+        const allBoxes = isVehicle ? solidBoxes.concat(vehicleOnlyBoxes) : solidBoxes;
+        for (let i = 0; i < allBoxes.length; i++) {
+          const b = allBoxes[i];
+          const closestX = Math.max(b.minX, Math.min(pos.x, b.maxX));
+          const closestZ = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
+          const dx = pos.x - closestX;
+          const dz = pos.z - closestZ;
+          const distSq = dx * dx + dz * dz;
+          if (distSq < radius * radius) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const overlap = radius - dist;
+            pos.x += (dx / dist) * overlap;
+            pos.z += (dz / dist) * overlap;
+          }
+        }
+      }
+
+      function detectDistrict(x, z) {
+        if (x >= 8.8 && x <= 27.2 && z >= 5.8 && z <= 26.2) {
+          if (x < 15.2) return z < 17.8 ? '4-XONA: MENING XONAM' : '3-XONA: ZAL';
+          if (x > 20.8) return z < 16.4 ? '5-XONA: OSHXONA' : '6-XONA: TUALET / HAMMOM';
+          return '2-XONA: KORIDOR';
+        }
+        if (x >= 28.8 && x <= 37.2 && z >= 21.0 && z <= 31.2) return 'AVTOMATIK GARAJ';
+        if (Math.hypot(x - 0, z - (-56)) < 14) return "MILLIY BANK";
+        if (Math.hypot(x - (-34), z - 12) < 12) return "ORUJIYE DO'KONI";
+        if (Math.hypot(x - (-32), z - (-22)) < 12) return "MILLIY TAOMLAR KAFESI";
+        if (Math.hypot(x - 34, z - 22) < 12) return "FAST FOOD";
+        if (Math.hypot(x - 36, z - (-12)) < 13) return "SUPERMARKET";
+        if (Math.hypot(x - (-38), z - (-48)) < 13) return "TOSHKENT AVTOSALON";
+        if (Math.hypot(x - 46, z - (-34)) < 11) return "KIYIM DO'KONI";
+        if (Math.hypot(x - (-58), z - 48) < 9) return "YASHIRINISH ZONASI";
+        return 'TOSHKENT MARKAZI';
+      }
+
+      const minimapCan = document.getElementById('minimap-canvas');
+      function renderMinimap() {
+        if (!minimapCan) return;
+        const ctx = minimapCan.getContext('2d');
+        const w = minimapCan.width;
+        const h = minimapCan.height;
+        ctx.fillStyle = '#0b1324';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(16, 16, 78, 78);
+        ctx.fillRect(126, 16, 78, 78);
+        ctx.fillRect(16, 126, 78, 78);
+        ctx.fillRect(126, 126, 78, 78);
+
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(w / 2 - 9, 0, 18, h);
+        ctx.fillRect(0, h / 2 - 9, w, 18);
+
+        function toMini(wx, wz) {
+          return {
+            x: w / 2 + (wx / 85) * (w * 0.44),
+            y: h / 2 + (wz / 85) * (h * 0.44)
+          };
+        }
+
+        LANDMARKS.forEach(function (lm) {
+          const p = toMini(lm.x, lm.z);
+          ctx.fillStyle = lm.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        ARMED_MISSIONS.forEach(function (m) {
+          const mp = toMini(m.x, m.z);
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath();
+          ctx.arc(mp.x, mp.y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        if (state.waypoint) {
+          const wp = toMini(state.waypoint.x, state.waypoint.z);
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(wp.x, wp.y, 8, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        const pp = toMini(playerGroup.position.x, playerGroup.position.z);
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      let lastTime = performance.now();
+      let stepAccum = 0;
+      let fpsFrames = 0;
+      let fpsTimer = 0;
+      let autoSaveTimer = 0;
+
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+
+        fpsFrames++;
+        fpsTimer += dt;
+        if (fpsTimer >= 0.6) {
+          const fpsVal = Math.round(fpsFrames / fpsTimer);
+          const fpsBadge = document.getElementById('menu-fps-badge');
+          if (fpsBadge) fpsBadge.textContent = 'FPS: ' + fpsVal;
+          fpsFrames = 0;
+          fpsTimer = 0;
+        }
+
+        autoSaveTimer += dt;
+        if (autoSaveTimer >= 12) {
+          autoSaveTimer = 0;
+          saveGameProgress();
+        }
+
+        if (state.paused) {
+          renderer.render(scene, camera);
+          return;
+        }
+
+        if (state.shootCooldown > 0) {
+          state.shootCooldown = Math.max(0, state.shootCooldown - dt);
+        }
+
+        if (state.missionActive) {
+          state.missionTimer = Math.max(0, state.missionTimer - dt);
+          if (state.missionEnemiesLeft <= 0) {
+            state.missionActive = false;
+            const m = ARMED_MISSIONS[state.activeMissionIdx];
+            const starsWon = state.missionTimer > 60 ? 3 : (state.missionTimer > 20 ? 2 : 1);
+            state.completedMissions[m.id] = Math.max(state.completedMissions[m.id] || 0, starsWon);
+            state.money += m.reward;
+            state.unlockedMissionMax = Math.min(ARMED_MISSIONS.length - 1, state.activeMissionIdx + 1);
+            uzbAudio.cash();
+            updateHud();
+            saveGameProgress();
+            showToast(m.title + " BARCHA DUSHMANLAR YO'Q QILINDI! +" + formatSom(m.reward) + " (" + '★'.repeat(starsWon) + ")");
+          }
+        }
+
+        // Rain animation when active
+        if (rainPoints.visible) {
+          const posAttr = rainGeo.getAttribute('position');
+          for (let r = 0; r < rainCount; r++) {
+            let ry = posAttr.getY(r) - 34 * dt;
+            if (ry < 0) ry = 42;
+            posAttr.setY(r, ry);
+          }
+          posAttr.needsUpdate = true;
+        }
+
+        // Automatic garage door open when near, close when far
+        const distToGarage = Math.hypot(playerGroup.position.x - 33, playerGroup.position.z - 26);
+        const targetDoorY = distToGarage < 11 ? 3.9 : 1.4;
+        garageDoorMesh.position.y += (targetDoorY - garageDoorMesh.position.y) * Math.min(1, dt * 6);
+
+        // Smoothly animate hinged house room doors
+        houseDoors.forEach(function (hd) {
+          if (Math.hypot(playerGroup.position.x - hd.x, playerGroup.position.z - hd.z) < 1.75) {
+            hd.open = true;
+          }
+          const targetRot = hd.open ? hd.rotOpen : hd.rotClosed;
+          hd.pivot.rotation.y += (targetRot - hd.pivot.rotation.y) * Math.min(1, dt * 8);
+        });
+
+        // Update vehicles + wheel rotation + car-to-player knockdown physics
+        vehicles.forEach(function (v) {
+          if (state.inCar && state.activeCar === v) {
+            const accel = (keys['KeyW'] || keys['ArrowUp'] || touchInput.gas) ? 1 : ((keys['KeyS'] || keys['ArrowDown'] || touchInput.brake) ? -0.85 : 0);
+            const steer = ((keys['KeyA'] || keys['ArrowLeft'] || touchInput.steerL) ? 1 : 0) - ((keys['KeyD'] || keys['ArrowRight'] || touchInput.steerR) ? 1 : 0);
+
+            if (accel !== 0) {
+              v.speed += accel * 28 * dt;
+            } else {
+              v.speed *= Math.pow(0.18, dt);
+            }
+            v.speed = Math.max(-11, Math.min(v.maxSpeed, v.speed));
+            if (Math.abs(v.speed) > 0.25) {
+              const turnDir = v.speed >= 0 ? 1 : -1;
+              v.mesh.rotation.y += steer * 2.15 * turnDir * dt;
+            }
+            v.mesh.position.x += Math.sin(v.mesh.rotation.y) * v.speed * dt;
+            v.mesh.position.z += Math.cos(v.mesh.rotation.y) * v.speed * dt;
+            resolveCollisions(v.mesh.position, 2.2, true);
+
+            playerGroup.position.set(v.mesh.position.x, 0, v.mesh.position.z);
+            state.carSpeed = v.speed;
+            uzbAudio.setEngine(Math.abs(v.speed) / v.maxSpeed, true);
+          } else if (v.hasDriver) {
+            const patrolSpeed = (v.maxSpeed * 0.45) * (v.dir || 1);
+            if (v.axis === 'x') {
+              v.mesh.position.x += patrolSpeed * dt;
+              if (v.mesh.position.x > 75) v.mesh.position.x = -75;
+              if (v.mesh.position.x < -75) v.mesh.position.x = 75;
+            } else {
+              v.mesh.position.z += patrolSpeed * dt;
+              if (v.mesh.position.z > 75) v.mesh.position.z = -75;
+              if (v.mesh.position.z < -75) v.mesh.position.z = 75;
+            }
+            resolveCollisions(v.mesh.position, 2.2, true);
+            v.speed = patrolSpeed;
+          }
+
+          if (v.wheels && Math.abs(v.speed) > 0.1) {
+            v.wheels.forEach(function (w) { w.rotation.x += v.speed * dt * 2.4; });
+          }
+
+          if (v.isPolice && v.sirenBar) {
+            const flashRed = Math.floor(now / 160) % 2 === 0;
+            v.sirenBar.material.color.setHex(flashRed ? 0xef4444 : 0x2563eb);
+          }
+
+          if (!state.inCar && state.knockdownTimer <= 0 && Math.abs(v.speed) > 6.5) {
+            const dHit = Math.hypot(v.mesh.position.x - playerGroup.position.x, v.mesh.position.z - playerGroup.position.z);
+            if (dHit < 2.35) {
+              state.knockdownTimer = 1.1;
+              state.knockdownVel.x = Math.sin(v.mesh.rotation.y) * 14;
+              state.knockdownVel.y = 7.5;
+              state.knockdownVel.z = Math.cos(v.mesh.rotation.y) * 14;
+              state.hp = Math.max(0, state.hp - 18);
+              uzbAudio.punch();
+              updateHud();
+            }
+          }
+        });
+
+        if (!state.inCar) {
+          uzbAudio.setEngine(0, false);
+        } else {
+          updateHud();
+        }
+
+        // Player wake-up animation from bed, knockdown or foot movement + jump
+        if (state.wakeUpTimer > 0) {
+          state.wakeUpTimer = Math.max(0, state.wakeUpTimer - dt);
+          const tWake = 1 - state.wakeUpTimer / 1.6;
+          playerGroup.position.x = 12.6 + tWake * 0.6;
+          playerGroup.position.y = Math.max(0, 0.55 * (1 - tWake));
+          playerGroup.rotation.z = (-Math.PI / 2.3) * (1 - tWake);
+          if (state.wakeUpTimer === 0) {
+            playerGroup.position.y = 0;
+            playerGroup.rotation.z = 0;
+          }
+        } else if (state.knockdownTimer > 0) {
+          state.knockdownTimer -= dt;
+          state.knockdownVel.y -= 22 * dt;
+          playerGroup.position.x += state.knockdownVel.x * dt;
+          playerGroup.position.z += state.knockdownVel.z * dt;
+          playerGroup.position.y = Math.max(0, playerGroup.position.y + state.knockdownVel.y * dt);
+          playerGroup.rotation.x = Math.min(Math.PI / 2, playerGroup.rotation.x + 8 * dt);
+          resolveCollisions(playerGroup.position, 0.55, false);
+          if (state.knockdownTimer <= 0) {
+            playerGroup.position.y = 0;
+            playerGroup.rotation.x = 0;
+          }
+        } else if (!state.inCar) {
+          if (playerJumpVy > 0 || playerGroup.position.y > 0) {
+            playerGroup.position.y += playerJumpVy * dt;
+            playerJumpVy -= 22 * dt;
+            if (playerGroup.position.y <= 0) {
+              playerGroup.position.y = 0;
+              playerJumpVy = 0;
+            }
+          }
+
+          const kMoveX = ((keys['KeyD'] || keys['ArrowRight']) ? 1 : 0) - ((keys['KeyA'] || keys['ArrowLeft']) ? 1 : 0);
+          const kMoveY = ((keys['KeyW'] || keys['ArrowUp']) ? 1 : 0) - ((keys['KeyS'] || keys['ArrowDown']) ? 1 : 0);
+          let mx = touchInput.moveX + kMoveX;
+          let my = touchInput.moveY + kMoveY;
+          const mag = Math.hypot(mx, my);
+          if (mag > 1) {
+            mx /= mag;
+            my /= mag;
+          }
+
+          const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight'] || touchInput.sprint) && state.stamina > 2;
+          const speed = sprinting ? 10.2 : 6.0;
+          if (sprinting && mag > 0.1) {
+            state.stamina = Math.max(0, state.stamina - 22 * dt);
+          } else {
+            state.stamina = Math.min(100, state.stamina + 14 * dt);
+          }
+
+          if (mag > 0.08) {
+            const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+            const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+            const moveVec = new THREE.Vector3()
+              .addScaledVector(right, mx)
+              .addScaledVector(forward, my)
+              .normalize();
+
+            playerGroup.position.x += moveVec.x * speed * dt;
+            playerGroup.position.z += moveVec.z * speed * dt;
+            resolveCollisions(playerGroup.position, 0.52, false);
+
+            playerGroup.rotation.y = Math.atan2(moveVec.x, moveVec.z);
+
+            const swing = Math.sin(now * 0.014) * 0.55;
+            if (playerMesh.userData.lLeg) playerMesh.userData.lLeg.rotation.x = swing;
+            if (playerMesh.userData.rLeg) playerMesh.userData.rLeg.rotation.x = -swing;
+            if (playerMesh.userData.lArm) playerMesh.userData.lArm.rotation.x = -swing * 0.7;
+            if (playerMesh.userData.rArm) playerMesh.userData.rArm.rotation.x = swing * 0.7;
+
+            stepAccum += speed * dt;
+            if (stepAccum > 3.2) {
+              stepAccum = 0;
+              uzbAudio.step();
+            }
+          } else {
+            if (playerMesh.userData.lLeg) playerMesh.userData.lLeg.rotation.x = 0;
+            if (playerMesh.userData.rLeg) playerMesh.userData.rLeg.rotation.x = 0;
+            if (playerMesh.userData.lArm) playerMesh.userData.lArm.rotation.x = 0;
+            if (playerMesh.userData.rArm) playerMesh.userData.rArm.rotation.x = 0;
+          }
+        }
+
+        // Update NPCs & crosshair enemy lock
+        let lockedEnemy = false;
+        const aimDir = new THREE.Vector3();
+        camera.getWorldDirection(aimDir);
+        aimDir.y = 0;
+        aimDir.normalize();
+
+        npcs.forEach(function (npc, idx) {
+          if (!npc.alive) return;
+          if (npc.knockTimer > 0) {
+            npc.knockTimer -= dt;
+            npc.mesh.position.x += npc.knockVel.x * dt;
+            npc.mesh.position.z += npc.knockVel.z * dt;
+            npc.knockVel.x *= 0.85;
+            npc.knockVel.z *= 0.85;
+          }
+
+          const dx = playerGroup.position.x - npc.mesh.position.x;
+          const dz = playerGroup.position.z - npc.mesh.position.z;
+          const dist = Math.hypot(dx, dz);
+
+          if ((npc.role === 'enemy' || npc.role === 'ypx') && dist < 45 && dist > 0.5) {
+            const nx = dx / dist;
+            const nz = dz / dist;
+            if (nx * aimDir.x + nz * aimDir.z > 0.965) {
+              lockedEnemy = true;
+            }
+          }
+
+          if (npc.role === 'civilian' && dist > 3.0) {
+            const walkAng = now * 0.0005 + idx * 1.7;
+            npc.mesh.position.x += Math.cos(walkAng) * 1.2 * dt;
+            npc.mesh.position.z += Math.sin(walkAng) * 1.2 * dt;
+            npc.mesh.rotation.y = Math.atan2(Math.cos(walkAng), Math.sin(walkAng));
+          }
+
+          if ((npc.role === 'enemy' || npc.role === 'ypx') && dist < 24 && state.knockdownTimer <= 0) {
+            npc.mesh.rotation.y = Math.atan2(dx, dz);
+            if (dist > 6.5) {
+              npc.mesh.position.x += (dx / dist) * 3.4 * dt;
+              npc.mesh.position.z += (dz / dist) * 3.4 * dt;
+            }
+            npc.fireTimer -= dt;
+            if (npc.fireTimer <= 0) {
+              npc.fireTimer = npc.role === 'ypx' ? 1.35 : 1.65;
+              const sPos = new THREE.Vector3(npc.mesh.position.x, 1.4, npc.mesh.position.z);
+              const ePos = new THREE.Vector3(playerGroup.position.x, 1.4, playerGroup.position.z);
+              spawnTracer(sPos, ePos, 0xef4444);
+              uzbAudio.gunshot('makarov');
+              if (!state.inCar) {
+                state.hp = Math.max(0, state.hp - (npc.role === 'ypx' ? 7 : 5));
+                updateHud();
+              }
+            }
+          }
+        });
+
+        setEnemyLock(lockedEnemy);
+
+        if (heliGroup.visible) {
+          heliRotor.rotation.y += 28 * dt;
+          const targetX = playerGroup.position.x + Math.cos(now * 0.001) * 14;
+          const targetZ = playerGroup.position.z + Math.sin(now * 0.001) * 14;
+          heliGroup.position.x += (targetX - heliGroup.position.x) * dt * 1.4;
+          heliGroup.position.z += (targetZ - heliGroup.position.z) * dt * 1.4;
+          heliGroup.lookAt(playerGroup.position.x, 26, playerGroup.position.z);
+        }
+
+        for (let i = tracers.length - 1; i >= 0; i--) {
+          tracers[i].life -= dt;
+          if (tracers[i].life <= 0) {
+            scene.remove(tracers[i].line);
+            tracers[i].line.geometry.dispose();
+            tracers.splice(i, 1);
+          }
+        }
+
+        // Collect spinning cash bundles dropped on the ground
+        for (let c = cashDrops.length - 1; c >= 0; c--) {
+          const drop = cashDrops[c];
+          drop.mesh.rotation.y += 3.2 * dt;
+          if (Math.hypot(drop.mesh.position.x - playerGroup.position.x, drop.mesh.position.z - playerGroup.position.z) < 1.55) {
+            state.money += drop.amount;
+            uzbAudio.cash();
+            updateHud();
+            showToast("Yerdan +" + formatSom(drop.amount) + " pul olindi!");
+            scene.remove(drop.mesh);
+            drop.mesh.geometry.dispose();
+            cashDrops.splice(c, 1);
+          }
+        }
+
+        const baseDist = state.isAiming ? 3.2 : (state.camMode === 1 ? 4.4 : (state.camMode === 2 ? 12.5 : 7.2));
+        const targetFov = state.isAiming ? 42 : 62;
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 10);
+        camera.updateProjectionMatrix();
+
+        const horizDist = Math.cos(camPitch) * baseDist;
+        const vertDist = Math.sin(camPitch) * baseDist + (state.isAiming ? 1.65 : 2.1);
+        const camTargetPos = new THREE.Vector3(
+          playerGroup.position.x + Math.sin(camYaw) * horizDist,
+          playerGroup.position.y + vertDist,
+          playerGroup.position.z + Math.cos(camYaw) * horizDist
+        );
+        camera.position.lerp(camTargetPos, Math.min(1, dt * 10));
+        camera.lookAt(playerGroup.position.x, playerGroup.position.y + 1.45, playerGroup.position.z);
+
+        playerPosCache.x = playerGroup.position.x;
+        playerPosCache.z = playerGroup.position.z;
+
+        // Escape zone clears wanted level
+        if (state.wanted > 0 && Math.hypot(playerPosCache.x - (-58), playerPosCache.z - 48) < 5.5) {
+          setWantedStars(0);
+          showToast("Yashirinish zonasiga yetib keldingiz! Qidiruv to'xtatildi!");
+        }
+
+        const nextDistrict = detectDistrict(playerGroup.position.x, playerGroup.position.z);
+        if (nextDistrict !== state.district) {
+          state.district = nextDistrict;
+          const dTag = document.getElementById('hud-district-tag');
+          if (dTag) dTag.textContent = state.district;
+        }
+        updateMissionBanner();
+        renderMinimap();
+
+        renderer.render(scene, camera);
+      }
+
+      window.addEventListener('resize', function () {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      updateHud();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>
